@@ -18,6 +18,7 @@
   "user_not_found": "المستخدم غير موجود",
   "account_inactive": "الحساب غير نشط",
   "phone_not_registered": "رقم الهاتف غير مسجل",
+  "phone_already_exists": "رقم الهاتف مسجّل بالفعل في حساب آخر. الرجاء تسجيل الدخول أو استخدام رقم مختلف.",
   "password": "كلمة المرور",
   "confirm_password": "تأكيد كلمة المرور",
   "name": "الاسم",
@@ -63,6 +64,24 @@
   "balance": "الرصيد",
   "loyalty_points": "نقاط الولاء",
   "loyalty_program": "برنامج الولاء",
+  "referrals_title": "نظام الإحالات",
+  "referrals_menu_subtitle": "ادعُ أصدقاءك واكسب نقاط ولاء",
+  "referrals_hero_title": "ادعُ أصدقاءك واكسب نقاط",
+  "referrals_hero_subtitle": "شارك كودك مع أصدقائك، وعند إدخالهم له تحصل على نقاط ولاء فورًا في محفظتك.",
+  "referrals_your_code": "كود الإحالة الخاص بك",
+  "referrals_your_code_hint": "شارك هذا الكود مع أصدقائك.",
+  "referrals_copy": "نسخ",
+  "referrals_copied": "تم نسخ الكود",
+  "referrals_share": "مشاركة",
+  "referrals_share_message": "جرّب تطبيق كانتيك واستخدم كود الإحالة الخاص بي: {code}",
+  "referrals_have_code": "عندك كود إحالة؟",
+  "referrals_have_code_hint": "أدخل كود صديقك ليحصل على مكافأته.",
+  "referrals_enter_code_placeholder": "أدخل كود الإحالة",
+  "referrals_submit": "تأكيد الكود",
+  "referrals_attribute_success": "تم تسجيل كود الإحالة بنجاح، حصل صاحب الكود على {points} نقطة.",
+  "referrals_already_used_title": "تم استخدام كود إحالة",
+  "referrals_already_used_desc": "لقد انضممت بالفعل عبر كود إحالة.",
+  "referrals_retry": "إعادة المحاولة",
   "loyalty_program_subtitle": "اكسب النقاط واحصل على المكافآت",
   "loyalty_history": "سجل الولاء",
   "your_loyalty_points": "نقاط الولاء الخاصة بك",
@@ -88,6 +107,15 @@
   "enter_branch_id": "أدخل رقم الفرع",
   "branch_id": "رقم الفرع",
   "field_required": "هذا الحقل مطلوب",
+  "coupon_code": "كود الخصم",
+  "enter_coupon": "أدخل كود الخصم",
+  "apply_coupon": "تطبيق الكوبون",
+  "coupon_apply": "تطبيق",
+  "coupon_remove": "إزالة",
+  "coupon_applied": "تم تطبيق الكوبون",
+  "coupon_too_short": "كود الخصم قصير جداً",
+  "coupon_invalid": "كوبون غير صالح أو منتهي",
+  "coupon_discount": "خصم الكوبون",
   "per_ticket": "لكل تذكرة",
   "total_points": "إجمالي النقاط",
   "tickets_ready": "تذاكر جاهزة",
@@ -265,6 +293,8 @@
   "events_request_updated": "تم تحديث طلب المناسبة بنجاح",
   "events_confirm_cancel": "هل أنت متأكد من إلغاء هذا الحجز؟",
   "event_requests": "طلبات المناسبات",
+  "event_requests_in_progress": "قيد التنفيذ",
+  "event_requests_awaiting_payment": "بانتظار الدفع",
   "event_status_submitted": "تم الإرسال",
   "event_status_quoted": "عرض سعر",
   "event_status_confirmed": "مؤكد",
@@ -282,6 +312,13 @@
   "event_accept_private_terms": "أوافق على شروط المناسبة الخاصة أعلاه",
   "event_request_details_title": "تفاصيل الطلب",
   "your_tickets": "تذاكرك",
+  "contact_us_phone": "اتصل بنا: ٩٢٠٠٠٠٠٠٠",
+  "waiting_confirmation": "بانتظار التأكيد",
+  "payment_received_wait_confirm": "تم استلام الدفعة بنجاح. سيتم تأكيد مناسبتك قريباً",
+  "event_confirmed_success": "تم تأكيد مناسبتك بنجاح. نتمنى لكم وقتاً ممتعاً!",
+  "contact_us": "اتصل بنا",
+  "ticket_id_copied": "تم نسخ معرّف التذكرة",
+  "qr_load_error": "خطأ في تحميل الرمز: {}",
   "used": "مستخدم",
   "invalid_phone": "رقم الهاتف غير صالح",
   "unexpected_error": "حدث خطأ غير متوقع",
@@ -318,6 +355,13 @@
   "delete_account": "حذف الحساب",
   "confirm_delete_account": "هل أنت متأكد من حذف حسابك نهائياً؟ هذا الإجراء لا يمكن التراجع عنه.",
   "account_deleted_success": "تم حذف الحساب بنجاح",
+  "account_deleted": "تم حذف الحساب",
+  "delete_account_error": "تعذر حذف الحساب",
+  "delete_account_active_bookings": "لا يمكن حذف الحساب وجود حجوزات نشطة أو تذاكر دعم. يرجى إلغاء الحجوزات وإغلاق التذاكر أولاً.",
+  "delete_account_wallet_transactions": "لا يمكن حذف الحساب وجود رصيد أو معاملات في المحفظة. يرجى التواصل مع الدعم.",
+  "delete_account_network_error": "حدث خطأ في الشبكة. يرجى التحقق من اتصال الإنترنت والمحاولة مرة أخرى.",
+  "delete_account_server_error": "حدث خطأ في الخادم. يرجى المحاولة لاحقاً.",
+  "delete_account_unknown_error": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى أو التواصل مع الدعم.",
   "phone_placeholder": "5xxxxxxxx",
   "select_date": "اختر التاريخ",
   "select_time": "اختر الوقت",
@@ -350,10 +394,13 @@
   "payment_method": "طريقة الدفع",
   "cash": "نقداً",
   "credit_card": "بطاقة ائتمان",
+  "samsung_pay": "Samsung Pay",
   "wallet": "المحفظة",
   "apple_pay": "Apple Pay",
   "google_pay": "Google Pay",
   "mada": "مدى",
+  "samsung_pay_android_only": "متاح على أجهزة Samsung Android المدعومة فقط",
+  "samsung_pay_unavailable": "Samsung Pay غير متاح على هذا الجهاز",
   "online_payment": "دفع أونلاين",
   "payment_success": "تمت عملية الدفع بنجاح",
   "payment_failed": "فشلت عملية الدفع",
@@ -497,6 +544,7 @@
   "account_locked": "تم قفل الحساب مؤقتاً",
   "account_not_verified": "الحساب غير موثق",
   "search_branches": "بحث عن الفروع...",
+  "search_branch": "بحث عن فرع...",
   "no_branches_found": "لا توجد فروع مطابقة لبحثك",
   "nearby_branches": "فروع قريبة منك",
   "featured_branches": "فروع مميزة",
@@ -556,6 +604,10 @@
   "unable_to_open_video": "تعذر فتح الفيديو",
   "video_unavailable_open_on_youtube": "الفيديو غير متاح داخل التطبيق، جاري فتحه في YouTube",
   "video_title": "فيديو",
+  "video": "فيديو تعريفي",
+  "cannot_open_video": "تعذر فتح الفيديو",
+  "video_load_error": "خطأ في تحميل الفيديو",
+  "invalid_video_url": "رابط الفيديو غير صالح",
   "error_loading_video": "خطأ في تحميل الفيديو",
   "failed_load_video": "فشل تحميل الفيديو",
   "play": "تشغيل",
@@ -613,6 +665,8 @@
   "notes": "ملاحظات",
   "notes_hint": "أي ملاحظات إضافية للفرع...",
   "trip_summary": "ملخص الرحلة",
+  "trip_destination": "وجهة الرحلة",
+  "slot_until": "حتى",
   "trip_date": "التاريخ",
   "trip_branch": "الفرع",
   "trip_total_students": "عدد الطلاب",
@@ -663,6 +717,11 @@
   "accept_terms_subscription": "أوافق على الشروط والأحكام",
   "pay_continue": "متابعة الدفع",
   "my_subscriptions": "اشتراكاتي",
+  "subscription_hours_left": "{} من {} ساعة متبقية",
+  "subscriptions_history": "السجل",
+  "no_active_subscription": "لا يوجد اشتراك نشط حاليًا",
+  "hours_left_short": "ساعة متبقية",
+  "subscriptions_empty_hint": "اشترك في باقة من صفحة أي فرع وستظهر هنا",
   "subscription_details": "تفاصيل الاشتراك",
   "subscription_usage_logs": "سجل استخدام الساعات",
   "no_usage_logs_yet": "لا يوجد سجل استخدام حتى الآن",
@@ -672,6 +731,7 @@
   "remaining_after": "بعد الاستخدام",
   "subscriptions_remaining_hours": "الساعات المتبقية",
   "payment_status": "حالة الدفع",
+  "status": "الحالة",
   "load_more": "تحميل المزيد",
   "offer_products_title": "عروض الفرع",
   "offer_products_empty": "لا توجد تذاكر عروض حالياً",
@@ -681,11 +741,14 @@
   "accept_terms_offer": "أوافق على شروط العرض",
   "phone_optional": "جوال (اختياري)",
   "my_offer_bookings": "حجوزات العروض",
+  "offer_successful_purchased": "تم شراء العرض بنجاح",
   "offer_booking_details": "تفاصيل حجز العرض",
+  "offer_name_label": "اسم العرض",
   "offer_ticket": "التذكرة",
   "qr_not_ready": "رمز الدخول غير جاهز بعد",
   "tickets": "التذاكر",
   "valid": "سارية",
+  "in_use": "قيد الاستخدام",
   "of_total_persons": "من أصل {}",
   "type": "النوع",
   "all_offers_page_title": "العروض",
@@ -696,6 +759,8 @@
   "my_hall_tickets_empty": "لا توجد تذاكر بعد. استبدل نقاط الولاء أو انتظر منح تذكرة من الفرع.",
   "my_hall_ticket_loyalty": "تذكرة من نقاط الولاء",
   "my_hall_ticket_complimentary": "تذكرة مجانية",
+  "hall_ticket_open": "مفتوحة",
+  "hall_ticket_open_hint": "صالحة بدون تاريخ محدد — تُفعّل عند أول استخدام",
   "ticket_used": "مستخدمة",
   "my_offer_bookings_subtitle": "حجوزات باقات التذاكر والساعات",
   "offers_landing_hint": "تصفح العروض من الصفحة الرئيسية أو احجز فرعك المفضل.",
@@ -714,6 +779,8 @@
   "yearly": "سنوياً",
   "months": "أشهر",
   "ticket": "تذكرة",
+  "standard": "عادية",
+  "timed": "بمدة زمنية",
   "SAR": "ريال",
   "branch_subscriptions_section": "خطط الاشتراكات",
   "branch_offer_products_section": "تذاكر العروض",
@@ -722,7 +789,7 @@
   "my_wallet": "محفظتي",
   "wallet_balance": "رصيد المحفظة",
   "payment_success_title": "تمت عملية الدفع بنجاح!",
-  "view_event_request": "عرض طلب المناسبة",
+  "view_event_request": "عرض حجز المناسبات الخاصة",
   "redirecting_in_seconds": "جاري التحويل للبيانات خلال {} ثواني...",
   "back_to_home": "العودة للرئيسية",
   "visa_mastercard": "فيزا، ماستركارد ومدى",
@@ -745,6 +812,10 @@
   "secure_payment_note": "معالجة دفع آمنة ومشفّرة",
   "privacy_policy_subtitle": "عرض سياسة الخصوصية وسرية البيانات",
   "invite_friends_subtitle": "شارك التطبيق مع أصدقائك",
+  "share_app": "مشاركة التطبيق",
+  "choose_share_platform": "اختر منصة المشاركة",
+  "try_kinetic_app": "جرّب تطبيق كينتك",
+  "other": "أخرى",
   "delete_account_confirmation": "هل أنت متأكد من حذف حسابك؟ لا يمكن التراجع عن هذا الإجراء.",
   "map": "خريطة",
   "explore": "استكشف",
@@ -752,6 +823,7 @@
   "edit_profile_subtitle": "تعديل معلومات الملف الشخصي",
   "booking_options": "خيارات الحجز",
   "school_trips_title": "رحلات مدرسية",
+  "school_trips": "رحلات مدرسية",
   "school_booking": "حجز مدرسي",
   "filter_trips_by_date": "تصفية حسب تاريخ الرحلة",
   "private_events": "مناسبات خاصة",
@@ -769,7 +841,7 @@
   "status_cancelled": "ملغي",
   "status_unknown": "غير معروف",
   "no_trip_requests": "لا توجد طلبات رحلات بعد",
-  "start_first_trip_request": "ابدأ بإنشاء أول طلب رحلة مدرسية",
+  "start_first_trip_request": "اطلب رحلة مدرسية من صفحة تفاصيل أي فرع",
   "request_id": "رقم الطلب",
   "trip_request_id": "رقم الطلب: {}",
   "trip_participants_count": "طلاب: {} • مرافقون: {} • الإجمالي: {}",
@@ -901,21 +973,31 @@
   "schedule_details": "الجدول والتفاصيل",
   "payment_addons": "الدفع والإضافات",
   "review_submit": "مراجعة الحجز",
+  "private_event_booking_details": "تفاصيل الحجز",
+  "private_event_booking_summary": "ملخص الحجز",
   "please_select_event_type": "يرجى اختيار نوع المناسبة",
   "event_type_graduation": "تخرج",
   "event_type_wedding": "زفاف",
   "branch": "الفرع",
+  "branch_not_available_for_request": "هذا الفرع لا يستقبل هذا النوع من الطلبات حاليًا",
   "preferred_date": "التاريخ المفضل",
   "select_slot": "اختر موعد الحجز",
   "event_max_persons_hint": "الحد الأقصى {} شخصًا",
+  "event_extra_person_note": "في حال تجاوز العدد {} يُحسب {} ريال على الشخص الواحد",
+  "event_extra_persons": "أشخاص إضافيون ({})",
   "select_payment_method": "اختر طريقة الدفع",
   "trip_pay_full": "الدفع كاملاً",
   "pay_total_now": "ادفع المبلغ كاملاً الآن",
   "pay_deposit": "دفع العربون ({}%)",
   "pay_percentage_now": "ادفع النسبة الآن",
   "additional_notes": "ملاحظات إضافية",
+  "enable_location_service": "تفعيل خدمة الموقع",
+  "location_service_disabled_enable_to_continue": "خدمات الموقع (GPS) معطلة. يرجى تفعيلها للمتابعة.",
+  "enable_now": "تفعيل الآن",
   "special_requirements_hint": "أي متطلبات خاصة أو ملاحظات...",
   "accept_terms_conditions": "أوافق على الشروط والأحكام",
+  "addon_balloon_pick_colors": "اختر ألوان البوالين",
+  "addon_pizza_serves_three": "ملاحظة: كل بيتزا تكفي 3 أشخاص",
   "event_info": "معلومات المناسبة",
   "date_time": "التاريخ والوقت",
   "persons": "أشخاص",
@@ -926,12 +1008,26 @@
   "request_created_successfully": "تم إنشاء الطلب بنجاح",
   "decoration": "الديكور",
   "submit_request": "إرسال الطلب",
-  "pay_and_send_request": "والدفع",
+  "pay_and_send_request": "دفع",
+  "pay_trip_booking": "دفع حجز الرحلة",
+  "pay_event_booking": "دفع حجز المناسبة",
+  "verifying_payment": "جاري التحقق من عملية الدفع...",
+  "number_of_persons": "عدد الأشخاص",
+  "total_price": "إجمالي المبلغ",
+  "confirmed": "مؤكد",
+  "additional_information": "معلومات إضافية",
+  "tap_to_view_qr": "اضغط لعرض رمز الاستجابة السريعة (QR)",
+  "price_breakdown": "تفاصيل السعر",
+  "complete_booking_details": "تفاصيل الحجز كاملة",
+  "booking_details": "تفاصيل الحجز",
+  "booking_information": "معلومات الحجز",
   "event_request_info": "معلومات الطلب",
   "duration_hours_value": "{} ساعة",
   "persons_count": "عدد الأشخاص",
   "persons_count_value": "{} شخص",
   "no_slots_available_for_date": "لا توجد أوقات متاحة لهذا التاريخ",
+  "slot_already_booked": "محجوز",
+  "slot_already_booked_message": "هذه الفترة محجوزة مسبقاً، يرجى اختيار وقت آخر",
   "duration_hours": "المدة (ساعات)",
   "max_duration_hours": "الحد الأقصى: {} ساعة",
   "please_enter_valid_duration": "يرجى إدخال مدة صحيحة",
@@ -978,8 +1074,8 @@
   "want_to_edit_entered_number": "هل تريد تعديل الرقم الذي أدخلته؟",
   "create_new_request": "إنشاء طلب جديد",
   "no_requests": "لا توجد طلبات",
-  "start_by_creating_special_request": "ابدأ بإنشاء طلب حجز خاص جديد.",
-  "tap_below_to_start": "اضغط أدناه للبدء",
+  "start_by_creating_special_request": "اطلب حجز مناسبة خاصة من صفحة تفاصيل أي فرع.",
+  "tap_below_to_start": "افتح أي فرع للبدء",
   "start_date": "تاريخ البدء",
   "end_date": "تاريخ الانتهاء",
   "remaining_days": "الأيام المتبقية",
@@ -999,6 +1095,9 @@
   "offer_conflict_desc": "لا يمكنك حجز نفس العرض مرة أخرى حتى ينتهي الحجز الحالي.",
   "offer_summary": "ملخص العرض",
   "offer_summary_hint": "هذه أهم التفاصيل والمزايا المتضمنة في العرض.",
+  "offer_quantity_title": "عدد العروض",
+  "offer_quantity_hint": "اختاري عدد النسخ التي تريدين شراءها من هذا العرض",
+  "offer_quantity_per_unit": "السعر لكل نسخة",
   "ticket_count": "عدد التذاكر",
   "view_tickets": "عرض التذاكر",
   "scanned_at": "تم المسح في",
@@ -1008,8 +1107,484 @@
   "discover_whats_new": "اكتشف ما هو جديد لدينا",
   "our_activities": "فعاليات كينيتك",
   "join_our_events": "انضم إلى أروع الفعاليات",
-  "organizing_branches": "الجهات المنظمة",
-  "discover_organizers": "تعرف على الجهات المشاركة",
+  "events_banner_title": "فعالياتنا",
+  "events_banner_tagline": "تجارب ما تنتسى بانتظاركم",
+  "events_banner_count": "{} فعالية",
+  "organizing_branches": "شركة الترفيه المنظم",
+  "discover_organizers": "لتنفيذ وتجهيز الصالات الترفيهية",
   "welcome_tagline": "تذكرتك لعالم من المرح!",
-  "welcome_subtitle": "احجز تجارب مذهلة لكل العائلة"
+  "welcome_subtitle": "احجز تجارب مذهلة لكل العائلة",
+  "my_gifts": "هداياي",
+  "my_gifts_subtitle": "تابع الهدايا التي أرسلتها والتي استلمتها",
+  "sent_gifts": "المرسلة",
+  "received_gifts": "المستلمة",
+  "sent_gifts_empty": "لا توجد هدايا مرسلة بعد",
+  "sent_gifts_empty_hint": "يمكنك إرسال هدية من صفحات العروض والاشتراكات القابلة للإهداء.",
+  "received_gifts_empty": "لا توجد هدايا مستلمة بعد",
+  "received_gifts_empty_hint": "عندما يقوم أحد بإرسال هدية لك ستظهر هنا.",
+  "gift_send_cta": "إرسال كهدية",
+  "gift_checkout_title": "إرسال هدية",
+  "gift_checkout_subtitle": "أدخل رقم المستلم وسنجهز له رابط استلام الهدية عبر واتساب بعد الدفع.",
+  "gift_recipient_title": "المستلم",
+  "gift_recipient_subtitle": "سيُستخدم هذا الرقم فقط لإرسال رابط استلام الهدية عبر واتساب.",
+  "gift_recipient_phone": "رقم المستلم",
+  "gift_recipient_phone_hint": "رقم جوال المستلم",
+  "gift_recipient_phone_invalid": "أدخل رقم جوال سعودي صحيح",
+  "gift_show_sender_info": "إظهار اسمي للمستلم",
+  "gift_show_sender_info_hint": "عند تفعيلها سيظهر اسمك للمستلم عند فتح الهدية.",
+  "gift_message_title": "رسالة الهدية",
+  "gift_message_subtitle": "أضف كلمات بسيطة تجعل الهدية أكثر دفئاً.",
+  "gift_message_hint": "اكتب رسالتك هنا",
+  "gift_payment_method_subtitle": "اختر طريقة دفع طلب الهدية.",
+  "gift_wallet_payment_hint": "سيتم خصم المبلغ من المحفظة مباشرة إذا كان الرصيد كافياً.",
+  "gift_quote_title": "ملخص الهدية",
+  "gift_quote_subtitle": "راجع المبلغ قبل إرسال الهدية.",
+  "gift_total": "إجمالي الهدية",
+  "gift_claim_window": "يمكن للمستلم استلام الهدية خلال {} يوماً بعد اكتمال الدفع.",
+  "gift_preview_button": "معاينة الإجمالي",
+  "gift_send_button": "ادفع وأرسل الهدية",
+  "gift_claim_now": "استلم الهدية الآن",
+  "gift_resend_invite": "إعادة إرسال الدعوة",
+  "gift_cancel": "إلغاء الهدية",
+  "gift_status_pending_claim": "بانتظار الاستلام",
+  "gift_status_claimed": "تم استلامها",
+  "gift_status_cancelled": "ملغاة",
+  "gift_status_expired": "منتهية",
+  "gift_sender_name": "المرسل",
+  "gift_claim_expires": "ينتهي الاستلام",
+  "gift_details_title": "تفاصيل الهدية",
+  "gift_details_error": "تعذر تحميل تفاصيل الهدية",
+  "gift_details_type": "نوع الهدية",
+  "gift_sent_at": "أُرسلت في",
+  "gift_claimed_at": "تم استلامها في",
+  "gift_claimed_successfully": "تم استلام الهدية بنجاح",
+  "gift_invite_resent": "تم تجهيز رابط الهدية لإرساله عبر واتساب",
+  "gift_share_ready_title": "الهدية جاهزة للإرسال",
+  "gift_share_ready_subtitle": "اكتمل الدفع بنجاح. أرسل الآن رابط استلام هدية {} عبر واتساب.",
+  "gift_send_whatsapp": "إرسال الهدية عبر واتساب",
+  "cannot_open_whatsapp": "تعذر فتح واتساب",
+  "go_to_my_gifts": "الذهاب إلى هداياي",
+  "gift_claim_preview_title": "معاينة الهدية",
+  "gift_claim_status_label": "الحالة",
+  "gift_claim_status_ready": "الهدية جاهزة للاستلام",
+  "gift_claim_status_claimed": "تم استلام هذه الهدية بالفعل",
+  "gift_claim_status_expired": "انتهت صلاحية رابط الهدية",
+  "gift_claim_status_cancelled": "تم إلغاء هذه الهدية",
+  "gift_claim_invalid": "هذا الرابط غير صالح أو لم يعد متاحًا",
+  "gift_claim_payment_pending": "الهدية لم تُفعّل بعد. يرجى المحاولة لاحقًا.",
+  "gift_claimed_by": "تم الاستلام بواسطة",
+  "gift_cancelled_successfully": "تم إلغاء الهدية بنجاح",
+  "subscription_holder_photo_title": "صورة صاحب الاشتراك",
+  "subscription_child_name_title": "اسم الطفل",
+  "subscription_child_name_subtitle": "اكتب اسم الطفل الذي سيستخدم هذا الاشتراك.",
+  "subscription_child_name_hint": "مثال: عمر أحمد",
+  "subscription_child_name_required": "يرجى كتابة اسم الطفل قبل المتابعة.",
+  "subscription_child_name_label": "اسم الطفل",
+  "subscription_terms_required": "يرجى الموافقة على الشروط والأحكام قبل المتابعة.",
+  "subscription_holder_photo_subtitle": "ارفع صورة واضحة للشخص الذي سيستخدم هذا الاشتراك.",
+  "subscription_holder_photo_hint": "سيشاهد موظف الفرع هذه الصورة عند مسح رمز الاشتراك.",
+  "subscription_holder_photo_pick_camera": "التقاط صورة",
+  "subscription_holder_photo_pick_gallery": "اختيار من المعرض",
+  "subscription_holder_photo_change": "تغيير الصورة",
+  "subscription_holder_photo_remove": "إزالة",
+  "subscription_holder_photo_required": "يرجى رفع صورة صاحب الاشتراك قبل المتابعة.",
+  "subscription_holder_photo_uploading": "جارٍ رفع الصورة...",
+  "subscription_holder_photo_failed": "تعذّر رفع صورة صاحب الاشتراك. حاول مرة أخرى."
+, "gift_invite_rescheduled": "تمت إعادة جدولة رسالة الهدية عبر واتساب"
+, "gift_delivery_sent_title": "تم إرسال الهدية"
+, "gift_delivery_sent_subtitle": "اكتمل الدفع بنجاح وتم إرسال هدية {} تلقائياً عبر واتساب. يمكنك إعادة الإرسال عند الحاجة."
+, "gift_whatsapp_status": "حالة واتساب"
+, "gift_whatsapp_sent_at": "آخر إرسال واتساب"
+, "gift_whatsapp_status_pending": "قيد الإرسال"
+, "gift_whatsapp_status_sent": "تم الإرسال"
+, "gift_whatsapp_status_failed": "فشل الإرسال"
+, "support_my_tickets": "تذاكر الدعم"
+, "support_new_ticket": "تذكرة جديدة"
+, "support_submit": "إرسال التذكرة"
+, "support_subject": "الموضوع"
+, "support_subject_hint": "اكتب موضوعًا مختصرًا"
+, "support_description": "الوصف"
+, "support_description_hint": "اشرح المشكلة بالتفصيل"
+, "support_category": "الفئة"
+, "support_priority": "الأولوية"
+, "support_create_intro": "أخبرنا بمشكلتك وسيقوم فريق الدعم بالرد عليك في أسرع وقت."
+, "support_created_success": "تم إنشاء التذكرة بنجاح"
+, "support_created_error": "تعذر إنشاء التذكرة، حاول مرة أخرى"
+, "support_empty_title": "لا توجد تذاكر بعد"
+, "support_empty_subtitle": "تواصل مع فريق الدعم بفتح تذكرة جديدة وسنرد عليك سريعًا."
+, "support_validation_required": "هذا الحقل مطلوب"
+, "support_validation_short": "يجب ألا يقل عن 3 أحرف"
+, "support_validation_description_short": "يجب ألا يقل الوصف عن 10 أحرف"
+, "support_ticket_details": "تفاصيل التذكرة"
+, "support_conversation": "المحادثة"
+, "support_original_description": "التفاصيل الأصلية"
+, "support_reply_hint": "اكتب ردك..."
+, "support_reply_error": "تعذر إرسال الرد"
+, "support_sender_staff": "فريق الدعم"
+, "support_ticket_closed_notice": "تم إغلاق هذه التذكرة ولا يمكن إضافة ردود."
+, "support_just_now": "الآن"
+, "support_minutes_ago": "منذ {} دقيقة"
+, "support_hours_ago": "منذ {} ساعة"
+, "support_days_ago": "منذ {} يوم"
+, "support_status_open": "مفتوحة"
+, "support_status_in_progress": "قيد المعالجة"
+, "support_status_waiting_customer": "بانتظار ردك"
+, "support_status_resolved": "تم الحل"
+, "support_status_closed": "مغلقة"
+, "support_category_booking": "حجوزات"
+, "support_category_payment": "مدفوعات"
+, "support_category_technical": "مشكلة تقنية"
+, "support_category_complaint": "شكوى"
+, "support_category_suggestion": "اقتراح"
+, "support_category_other": "أخرى"
+, "support_priority_low": "منخفضة"
+, "support_priority_medium": "متوسطة"
+, "support_priority_high": "عالية"
+, "support_priority_urgent": "عاجلة"
+, "support_help_subtitle": "تواصل معنا وأرسل شكواك أو استفسارك"
+, "force_update_title": "يتوفر تحديث جديد"
+, "force_update_subtitle": "لازم تحدّث التطبيق لآخر إصدار عشان تكمل استخدامه. التحديث بيجيب أحدث المميزات وإصلاحات مهمة."
+, "could_not_open_store": "تعذّر فتح المتجر، حاول مرة أخرى"
+, "tax_invoice": "الفاتورة الضريبية"
+, "invoice_number": "رقم الفاتورة"
+, "invoice_date": "تاريخ الإصدار"
+, "amount_excl_vat": "المبلغ قبل الضريبة"
+, "vat_15": "ضريبة القيمة المضافة (15%)"
+, "total_incl_vat": "الإجمالي شامل الضريبة"
+, "zatca_approved": "معتمدة من زاتكا"
+, "view_invoice_qr": "عرض رمز QR للفاتورة"
+, "invoice_qr": "رمز QR للفاتورة"
+, "invoice_qr_hint": "امسح الرمز بتطبيق زاتكا للتحقق من الفاتورة"
+, "payment_confirming": "جاري تأكيد الدفع..."
+, "payment_confirming_do_not_close": "تم خصم المبلغ من البطاقة. لا تغلق هذه الصفحة حتى يكتمل التأكيد."
+, "payment_charged_not_confirmed": "تم استلام الدفع ولم نتمكن من تأكيده بعد."
+, "payment_do_not_pay_again": "لا تدفع مرة أخرى. سيتم تفعيل طلبك تلقائياً خلال دقائق، أو اضغط إعادة التحقق. إذا استمرت المشكلة تواصل مع الدعم."
+, "payment_recheck": "إعادة التحقق من الدفع"
+, "otp_expired_message": "انتهت صلاحية رمز التحقق. يرجى طلب رمز جديد"
+, "otp_expired_title": "انتهت صلاحية الرمز"
+, "otp_invalid_message": "رمز التحقق الذي أدخلته غير صحيح. يرجى المحاولة مرة أخرى"
+, "otp_invalid_title": "رمز غير صحيح"
+, "tab_active": "الحجوزات النشطة"
+, "tab_ended": "الحجوزات المنتهية"
+, "no_bookings_found": "لا توجد حجوزات"
+, "profile_updated_successfully": "تم تحديث الملف الشخصي بنجاح"
+, "phone_too_short": "رقم الجوال قصير جداً"
+, "password_hint": "أدخل كلمة المرور"
+, "otp_sent": "تم إرسال رمز التحقق بنجاح"
+, "otp_login_subtitle": "سجّل الدخول باستخدام رمز التحقق"
+, "otp_help_message": "أدخل رمز التحقق المكوّن من 6 أرقام"
+, "user_info": "معلومات المستخدم"
+, "hall": "القاعة"
+, "complete_payment_to_view_tickets": "أكمل الدفع لعرض التذاكر"
+, "pending": "قيد الانتظار"
+, "cancelled": "ملغي"
+, "discount_amount": "قيمة الخصم"
+, "copied": "تم النسخ"
+, "cancellation_reason": "سبب الإلغاء"
+, "no_reason_provided": "لم يتم ذكر سبب"
+, "processing": "جاري المعالجة..."
+, "cancel_booking_confirmation": "هل أنت متأكد أنك تريد إلغاء هذا الحجز؟"
+, "booking_cancelled": "تم إلغاء الحجز"
+, "cannot_book_past_time": "لا يمكن الحجز في وقت سابق"
+, "booking_wizard_title": "إكمال الحجز"
+, "booking_step_addons": "الإضافات"
+, "booking_step_persons": "عدد الأشخاص"
+, "booking_step_review": "المراجعة والتأكيد"
+, "booking_subtitle": "احجز هذا الفرع"
+, "select_addons": "اختر الإضافات (اختياري)"
+, "no_addons_available": "لا توجد إضافات متاحة"
+, "enter_persons_count": "أدخل عدد الأشخاص"
+, "min_persons": "الحد الأدنى: شخص واحد"
+, "review_booking": "مراجعة الحجز"
+, "no_qr_available": "رمز QR غير متاح"
+, "booking_summary": "ملخص الحجز"
+, "not_selected": "غير محدد"
+, "phone_invalid_format": "صيغة رقم الجوال غير صحيحة"
+, "contact_phone_helper": "رقم الجوال للتواصل معك"
+, "select_date_time": "اختر التاريخ والوقت"
+, "max": "الحد الأقصى"
+, "duration_note": "يمكنك اختيار مدة الحجز من 1 إلى 12 ساعة"
+, "persons_note": "يمكنك اختيار عدد الأشخاص من 1 إلى 200"
+, "pricing_details": "تفاصيل السعر"
+, "base_price": "السعر الأساسي"
+, "hourly_rate": "سعر الساعة"
+, "per_hour": "للساعة"
+, "hourly_price": "سعر الساعة"
+, "price_per_person": "السعر للشخص"
+, "per_person": "للشخص"
+, "persons_total_price": "إجمالي سعر الأشخاص"
+, "additions_enhancements": "الإضافات والتحسينات"
+, "decoration_price": "سعر الديكور"
+, "multipliers_discounts": "المضاعفات والخصومات"
+, "multiplier": "المضاعف"
+, "branch_not_available": "الفرع غير متاح في هذا الوقت"
+, "normal_day": "يوم عادي"
+, "weekend_day": "عطلة نهاية الأسبوع"
+, "special_requests_helper": "يمكنك إضافة أي طلبات خاصة أو ملاحظات للحجز"
+, "copy": "نسخ"
+, "show_qr": "عرض QR"
+, "no_branches_with_location": "لا توجد فروع بها بيانات موقع"
+, "location_permission_permanently_denied": "تم رفض إذن الموقع نهائياً. يرجى تفعيله من الإعدادات."
+, "location_services_disabled_enable_gps": "خدمات الموقع معطّلة. يرجى تشغيل GPS."
+, "failed_get_current_location": "تعذّر تحديد موقعك الحالي."
+, "could_not_open_maps": "تعذّر فتح الخرائط."
+, "request_rejected": "تم رفض الطلب"
+, "request_rejected_create_new": "للأسف تم رفض طلبك. يمكنك إنشاء طلب جديد"
+, "under_review": "قيد المراجعة"
+, "request_under_review_quote_soon": "طلبك قيد المراجعة. سيتم إرسال عرض السعر قريباً"
+, "oops_something_went_wrong": "عذراً، حدث خطأ ما"
+, "draft": "مسودة"
+, "submitted": "تم الإرسال"
+, "invoiced": "تم إصدار الفاتورة"
+, "rejected": "مرفوض"
+, "remove": "إزالة"
+, "featured_offers": "عروض مميزة"
+, "could_not_launch_phone": "تعذّر إجراء المكالمة، يرجى التحقق من رقم الهاتف"
+, "check_back_later": "تحقق لاحقاً"
+, "error_loading_data": "حدث خطأ أثناء تحميل البيانات"
+, "no_branches_available": "لا توجد فروع متاحة"
+, "off": "خصم"
+, "branch_amenities": "مرافق الفرع"
+, "inactive": "غير نشط"
+, "view_more": "عرض المزيد"
+, "place_to_play_with_friends": "مكان للعب مع الأصدقاء والعائلة"
+, "book_now": "احجز الآن"
+, "featured_branch_trampoline_park": "حديقة الترامبولين"
+, "featured_branch_game_center": "مركز الألعاب"
+, "best_deals": "أفضل العروض"
+, "hall_features": "مميزات القاعة"
+, "decoration_included": "يشمل الديكور"
+, "hall_image_placeholder": "صورة القاعة"
+, "available": "متاح"
+, "maintenance": "صيانة"
+, "reserved": "محجوز"
+, "pricing_info": "معلومات الأسعار"
+, "weekend_price": "سعر عطلة نهاية الأسبوع"
+, "increase": "زيادة"
+, "holiday_price": "سعر العطلات"
+, "pricing_note": "قد تختلف الأسعار حسب الموسم والمناسبات الخاصة"
+, "want_to_change_mood": "تبي تغيّر جوّك؟"
+, "with_tornado_entertainment": "مع ترفيه تورنيدو"
+, "location_permission_required": "اسمح بالوصول إلى الموقع لعرض الفروع القريبة."
+, "enable_location_services": "فعّل GPS لعرض الفروع القريبة منك."
+, "location_error": "تعذّر تحديد موقعك حالياً."
+, "offer_details": "تفاصيل العرض"
+, "valid_until": "صالح حتى"
+, "valid_now": "صالح الآن"
+, "popular_branches": "الفروع الأكثر شعبية"
+, "most_booked": "الأكثر حجزاً"
+, "trending": "رائج"
+, "bookings_count": "{} حجز"
+, "quick_stats": "إحصائيات سريعة"
+, "at_a_glance": "نظرة سريعة"
+, "customers_count": "عملاء سعداء"
+, "events_count": "مناسبات تمت استضافتها"
+, "branches_count": "الفروع المتاحة"
+, "recommendations": "التوصيات"
+, "personalized_for_you": "مخصص لك"
+, "based_on_your_preferences": "بناءً على تفضيلاتك"
+, "you_might_like": "قد يعجبك"
+, "trending_now": "الرائج الآن"
+, "top_rated": "الأعلى تقييماً"
+, "recommended_for_you": "مقترح لك"
+, "seasonal_offers": "العروض الموسمية"
+, "seasonal_offer_20_title": "خصم 20%"
+, "seasonal_offer_20_description": "على جميع الأنشطة"
+, "seasonal_offer_30_title": "خصم 30%"
+, "seasonal_offer_30_description": "على الحجوزات الجماعية"
+, "seasonal_offer_15_title": "خصم 15%"
+, "seasonal_offer_15_description": "في عطلات نهاية الأسبوع"
+, "entertainment_center": "مركز ترفيهي"
+, "entertainment_center_title": "مركز ترفيهي"
+, "madinah_location": "المدينة المنورة"
+, "al_salam_district": "حي السلام"
+, "trampoline_hall": "صالة الترامبولين"
+, "interactive_games_center": "مركز الألعاب التفاعلية"
+, "working_schedule": "جدول العمل"
+, "language_updated_successfully": "تم تحديث اللغة بنجاح"
+, "school_booking_subtitle": "ابحث عن الأماكن والقاعات للحجز"
+, "cannot_open_link": "تعذّر فتح الرابط"
+, "error_opening_link": "حدث خطأ أثناء فتح الرابط"
+, "cannot_open_messenger": "تعذّر فتح ماسنجر"
+, "cannot_open_facebook": "تعذّر فتح فيسبوك"
+, "cannot_open_x": "تعذّر فتح X"
+, "cannot_open_telegram": "تعذّر فتح تيليجرام"
+, "no_notifications_desc": "سنخبرك عندما يكون هناك جديد"
+, "view_booking": "عرض تفاصيل الحجز"
+, "or": "أو"
+, "copy_ticket_id": "نسخ رقم التذكرة"
+, "enter_valid_amount": "أدخل مبلغاً صحيحاً"
+, "minimum_recharge_amount": "المبلغ أقل من الحد الأدنى للشحن"
+, "recharge_failed": "فشل شحن المحفظة"
+, "payment_opened_in_browser": "تم فتح صفحة الدفع في المتصفح"
+, "cannot_open_payment_link": "تعذّر فتح رابط الدفع"
+, "error_opening_payment": "حدث خطأ أثناء فتح صفحة الدفع"
+, "failed": "فشل"
+, "book_tickets": "حجز تذاكر"
+, "good_morning": "صباح الخير"
+, "good_afternoon": "نهارك سعيد"
+, "good_evening": "مساء الخير"
+, "hi": "أهلاً"
+, "swipe_for_other_tickets": "اسحب لعرض باقي التذاكر — كل تذكرة لها رمز خاص"
+, "trip_paid_of": "مدفوع {} من {}"
+, "trip_students_short": "طالب"
+, "trip_adults_short": "مرافق"
+, "trips_next_trip": "رحلتك القادمة"
+, "trips_all_requests": "كل الطلبات"
+, "trips_requests_count": "{} طلب رحلة"
+, "trip_days_left": "يوم متبقي"
+, "gifts_waiting_count": "🎁 {} هدية بانتظارك"
+, "tickets_tab_valid": "صالحة"
+, "tickets_tab_ended": "منتهية"
+, "tickets_swipe_hint": "اسحب لتصفّح تذاكرك"
+, "tickets_no_ended": "لا توجد تذاكر منتهية"
+, "offers_total_spent": "إجمالي مشترياتك من العروض"
+, "offers_bookings_count": "{} حجز"
+, "offer_receipt_base": "سعر العرض"
+, "offer_receipt_more": "+ {} إضافات أخرى"
+, "offers_empty": "لم تحجز أي عرض بعد… العروض الرائعة بانتظارك!"
+, "wallet_current_balance": "رصيدك الحالي"
+, "wallet_in": "المضاف"
+, "wallet_out": "المصروف"
+, "wallet_quick_topup": "اشحن بسرعة"
+, "wallet_method_reward": "مكافأة"
+, "wallet_method_refund": "استرداد"
+, "wallet_method_moyasar": "بطاقة"
+, "wallet_method_card": "بطاقة"
+, "wallet_method_apple_pay": "Apple Pay"
+, "wallet_method_wallet": "المحفظة"
+, "wallet_method_admin_adjustment": "تعديل إداري"
+, "wallet_method_credit_card": "بطاقة ائتمانية"
+, "wallet_method_debit_card": "بطاقة"
+, "wallet_method_mada": "مدى"
+, "wallet_method_samsung_pay": "Samsung Pay"
+, "wallet_method_bank_transfer": "تحويل بنكي"
+, "wallet_method_cash": "نقداً"
+, "wallet_balance_after": "الرصيد بعدها {}"
+, "loyalty_points_to_go": "متبقي {} نقطة للتذكرة القادمة"
+, "loyalty_per_ticket_short": "{} نقطة = تذكرة"
+, "event_invite_you_are_invited": "أنتم مدعوون إلى"
+, "event_invite_rsvp": "حالة الدعوة"
+, "subscription_validity": "فترة الصلاحية"
+, "subscription_days_passed": "أيام مضت"
+, "subscription_days_ahead": "أيام متبقية"
+, "usage_checkins": "مرات الدخول"
+, "usage_hours_used": "الساعات المستخدمة"
+, "usage_activity": "نبض الزيارات"
+, "booking_see_you": "نراك هناك! 🎉"
+, "pass_brightness_hint": "ارفع سطوع الشاشة لمسح أسرع"
+, "subscription_step_plan": "الخطة"
+, "subscription_step_holder": "المشترك"
+, "subscription_step_payment": "الدفع"
+, "subscription_step_terms": "الموافقة"
+, "subscription_step_holder_title": "بيانات صاحب الاشتراك"
+, "subscription_steps_progress": "اكتملت {} من {} خطوات"
+, "wallet_recharge_success_hint": "أُضيف المبلغ إلى رصيد محفظتك، ويمكنك استخدامه الآن."
+, "gift_card_preview": "معاينة بطاقة الإهداء"
+, "gift_card_to": "إلى"
+, "gift_card_from": "من"
+, "gift_card_anonymous": "مُرسِل مجهول"
+, "gift_card_more": "+{} آخرين"
+, "booking_guide_step": "الخطوة {} من {}"
+, "booking_guide_q_date": "أهلاً بك! متى تودّ أن تحتفل في {}؟"
+, "booking_guide_q_duration": "وكم ساعة تحتاج؟"
+, "booking_guide_q_addons": "هل تودّ إضافة لمسات مميزة لحفلتك؟"
+, "booking_guide_q_persons": "كم عدد الضيوف الذين سيحضرون؟"
+, "booking_guide_q_review": "رائع! راجع تفاصيل حجزك ثم أكّده."
+, "notifications_new_count": "{} جديدة"
+, "referrals_golden_pass": "دعوة ذهبية"
+, "referrals_scratch_hint": "اخدش هنا لكشف كودك"
+, "referrals_step_share": "شارك كودك مع أصدقائك"
+, "referrals_step_join": "يُدخل صديقك الكود في التطبيق"
+, "referrals_step_reward": "تحصل على نقاط ولاء فورًا"
+, "support_letter_greeting": "إلى فريق الدعم،"
+, "branches_with_offers_hint": "تجوّل بين الفروع واكتشف عروض كل فرع"
+, "shop_offers_available": "العروض المتاحة: {}"
+, "offer_branches_hint": "اختر وجهتك من الفروع المشمولة بالعرض"
+, "video_double_tap_hint": "اضغط مرتين على يمين الفيديو أو يساره للتقديم أو الرجوع 10 ثوانٍ"
+, "enjoy_watching": "استمتع بالمشاهدة"
+, "pay_err_wallet_confirm_failed": "فشل تأكيد الدفع من المحفظة"
+, "pay_err_no_payment_url": "لم يتم الحصول على رابط الدفع"
+, "pay_err_no_payment_data": "لم يتم الحصول على بيانات الدفع"
+, "pay_err_gift_wallet_confirm_failed": "فشل تأكيد دفع الهدية من المحفظة"
+, "pay_err_status_timeout_manual": "انتهت مهلة التحقق من حالة الدفع. يرجى التحقق يدوياً"
+, "pay_err_status_timeout": "انتهت مهلة التحقق من حالة الدفع"
+, "pay_err_status_check_detail": "خطأ في التحقق من حالة الدفع: {error}"
+, "pay_err_status_check": "خطأ في التحقق من حالة الدفع"
+, "pay_err_open_page_failed": "فشل فتح صفحة الدفع"
+, "pay_err_launch_detail": "خطأ في تشغيل واجهة الدفع: {error}"
+, "pay_err_not_completed_yet": "لم يتم إتمام عملية الدفع بعد"
+, "err_unexpected_detail": "خطأ غير متوقع: {error}"
+, "err_quote_failed_retries": "فشل في الحصول على عرض السعر بعد {count} محاولات"
+, "err_connection_timeout": "انتهت مهلة الاتصال. يرجى التحقق من اتصال الإنترنت."
+, "err_branch_no_pricing": "الفرع لا يحتوي على إعدادات التسعير. يرجى التواصل مع الدعم الفني."
+, "err_invalid_booking_request": "طلب غير صحيح. يرجى التحقق من بيانات الحجز المرسلة."
+, "err_unauthorized_login_again": "غير مصرح لك بالوصول. يرجى تسجيل الدخول مرة أخرى."
+, "err_booking_not_allowed": "غير مسموح لك بإنشاء حجوزات."
+, "err_branch_not_found": "الفرع غير موجود."
+, "err_branch_unavailable_at_time": "الفرع غير متاح في الوقت المحدد."
+, "err_server_contact_support": "خطأ في السيرفر. يرجى المحاولة لاحقاً أو التواصل مع الدعم الفني."
+, "err_server_status_code": "خطأ في السيرفر برمز الحالة: {code}"
+, "err_status_code": "خطأ برمز الحالة: {code}"
+, "err_request_cancelled": "تم إلغاء الطلب."
+, "err_no_internet": "لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة."
+, "err_network_detail": "خطأ في الشبكة: {error}"
+, "err_request_failed": "خطأ في الطلب"
+, "err_insufficient_points_ticket": "نقاطك غير كافية لاستبدال تذكرة."
+, "err_action_not_allowed": "غير مسموح لك بهذا الإجراء."
+, "err_server_try_later": "خطأ في السيرفر. يرجى المحاولة لاحقاً."
+, "err_referral_own_code": "لا يمكنك استخدام كود الإحالة الخاص بك."
+, "err_referral_already_used": "لقد استخدمت كود إحالة من قبل. يمكن استخدام كود واحد فقط."
+, "err_referral_invalid": "كود الإحالة غير صحيح."
+, "err_wallet_not_found": "المحفظة غير موجودة."
+, "err_payment_connection_timeout": "انتهت مهلة الاتصال. يرجى المحاولة مرة أخرى أو التحقق من حالة الدفع يدوياً."
+, "trip_err_create": "فشل إنشاء طلب الرحلة: {error}"
+, "trip_err_load_config": "تعذر تحميل إعدادات الرحلة المدرسية: {error}"
+, "trip_err_load_details": "فشل جلب تفاصيل طلب الرحلة: {error}"
+, "trip_err_load_list": "تعذر تحميل قائمة طلبات الرحلات: {error}"
+, "trip_err_submit": "تعذر إرسال الطلب للمراجعة: {error}"
+, "trip_err_upload_students": "تعذر رفع ملف الطلاب: {error}"
+, "trip_err_load_tickets": "تعذر جلب تذاكر الرحلة: {error}"
+, "trip_err_cancel": "تعذر إلغاء طلب الرحلة: {error}"
+, "trip_err_update": "تعذر تحديث طلب الرحلة: {error}"
+, "err_invalid_data_check": "البيانات غير صحيحة، يرجى التحقق والمحاولة."
+, "err_login_required_feature": "يرجى تسجيل الدخول للوصول إلى هذه الميزة."
+, "trip_err_not_found": "لم يتم العثور على طلب الرحلة."
+, "err_request_state_conflict": "يوجد تعارض في حالة الطلب الحالية."
+, "trip_err_incomplete_form": "يرجى إكمال اسم المدرسة واختيار الفرع والموعد، والتأكد من تحميل إعدادات الرحلة."
+, "request_cancelled_success": "تم إلغاء الطلب بنجاح"
+, "payment_data_not_found": "لم يتم العثور على بيانات الدفع",
+  "register_band_title": "سوار دخولك إلى عالم المرح",
+  "register_band_name": "اسمك هنا",
+  "guest_login_title": "سجّل دخولك للمتابعة",
+  "guest_login_message": "تحتاج حساباً لإكمال الحجز والدفع. بعد الدخول نعيدك لنفس الصفحة باختياراتك.",
+  "guest_login_action": "تسجيل الدخول / إنشاء حساب",
+  "welcome_discount": "خصم ترحيبي",
+  "discount_badge": "خصم",
+  "campaign_code_saved": "تم حفظ كود الخصم {} وسيُطبَّق عند الدفع",
+  "scheduled": "مجدول",
+  "subscriptions_scheduled": "جاهز للتفعيل / مجدول",
+  "subscription_scheduled_note": "يبدأ هذا الاشتراك تلقائيًا عند انتهاء اشتراكك الحالي أو نفاد ساعاته، أو فور مسح باركوده في الفرع.",
+  "starts_on_activation": "عند التفعيل",
+  "reward_earned_title": "🎉 ستحصل على مكافأة مع هذا الشراء",
+  "reward_valid_days": "صالحة لمدة {} يومًا بعد الدفع",
+  "reward_choose": "لمن المكافأة؟",
+  "reward_keep": "احتفظ بها لنفسي",
+  "reward_gift": "أهدِها لشخص",
+  "reward_gift_name": "اسم المُهدى إليه",
+  "reward_gift_phone": "جوال المُهدى إليه",
+  "reward_gift_message": "رسالة (اختياري)",
+  "reward_gift_incomplete": "أكمل الاسم ورقم الجوال، وإلا ستُحفظ المكافأة لك.",
+  "reward_gift_required": "هذه المكافأة للإهداء: أكمل الاسم ورقم الجوال، وإلا ستُحفظ لك.",
+  "reward_giftable": "يمكنك إهداؤها",
+  "reward_badge": "مكافأتك",
+  "my_rewards": "مكافآتي",
+  "my_rewards_empty": "لا توجد مكافآت بعد. اشترِ من العروض التي عليها 🎁 لتحصل على مكافأة.",
+  "reward_used": "مستخدمة",
+  "reward_expired": "منتهية",
+  "reward_valid_until": "صالحة حتى {}",
+  "reward_gift_from": "هدية من {}",
+  "reward_a_friend": "صديقك",
+  "reward_auto_applied": "تُطبَّق تلقائيًا عند الدفع",
+  "reward_view_ticket": "عرض التذكرة"
 }

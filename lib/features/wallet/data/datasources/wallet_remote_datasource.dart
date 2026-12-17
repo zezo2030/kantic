@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:dio/dio.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../models/wallet_model.dart';
@@ -12,9 +13,7 @@ abstract class WalletRemoteDataSource {
     int page = 1,
     int pageSize = 20,
   });
-  Future<Map<String, dynamic>> rechargeWallet({
-    required double amount,
-  });
+  Future<Map<String, dynamic>> rechargeWallet({required double amount});
 
   Future<bool> confirmRechargePayment({
     required String paymentId,
@@ -55,17 +54,18 @@ class WalletRemoteDataSourceImpl implements WalletRemoteDataSource {
     int pageSize = 20,
   }) async {
     try {
-      final queryParams = <String, dynamic>{
-        'page': page,
-        'pageSize': pageSize,
-      };
+      final queryParams = <String, dynamic>{'page': page, 'pageSize': pageSize};
 
       if (type != null) {
-        queryParams['type'] = type == WalletTransactionType.deposit ? 'deposit' : 'withdrawal';
+        queryParams['type'] = type == WalletTransactionType.deposit
+            ? 'deposit'
+            : 'withdrawal';
       }
 
       if (status != null) {
-        queryParams['status'] = status == WalletTransactionStatus.success ? 'success' : 'failed';
+        queryParams['status'] = status == WalletTransactionStatus.success
+            ? 'success'
+            : 'failed';
       }
 
       final response = await dio.get(
@@ -81,7 +81,10 @@ class WalletRemoteDataSourceImpl implements WalletRemoteDataSource {
       final items = data['items'] as List<dynamic>? ?? [];
 
       return items
-          .map((item) => WalletTransactionModel.fromJson(item as Map<String, dynamic>))
+          .map(
+            (item) =>
+                WalletTransactionModel.fromJson(item as Map<String, dynamic>),
+          )
           .toList();
     } on DioException catch (e) {
       throw _handleDioException(e);
@@ -91,9 +94,7 @@ class WalletRemoteDataSourceImpl implements WalletRemoteDataSource {
   }
 
   @override
-  Future<Map<String, dynamic>> rechargeWallet({
-    required double amount,
-  }) async {
+  Future<Map<String, dynamic>> rechargeWallet({required double amount}) async {
     try {
       final response = await dio.post(
         '${ApiConstants.baseUrl}${ApiConstants.walletRechargeEndpoint}',
@@ -137,7 +138,8 @@ class WalletRemoteDataSourceImpl implements WalletRemoteDataSource {
       final data = response.data as Map<String, dynamic>;
       final directSuccess = data['success'] == true;
       final wrappedSuccess =
-          data['data'] is Map<String, dynamic> && data['data']['success'] == true;
+          data['data'] is Map<String, dynamic> &&
+          data['data']['success'] == true;
       return directSuccess || wrappedSuccess;
     } on DioException catch (e) {
       throw _handleDioException(e);
@@ -151,34 +153,36 @@ class WalletRemoteDataSourceImpl implements WalletRemoteDataSource {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        return Exception('انتهت مهلة الاتصال. يرجى التحقق من اتصال الإنترنت.');
+        return Exception('err_connection_timeout'.tr());
       case DioExceptionType.badResponse:
         final statusCode = e.response?.statusCode;
         final responseData = e.response?.data;
         final message = responseData is Map && responseData['message'] != null
             ? responseData['message']
-            : 'خطأ في الطلب';
+            : 'err_request_failed'.tr();
 
         switch (statusCode) {
           case 400:
             return Exception(message);
           case 401:
-            return Exception('غير مصرح لك بالوصول. يرجى تسجيل الدخول مرة أخرى.');
+            return Exception(
+              'err_unauthorized_login_again'.tr(),
+            );
           case 403:
-            return Exception('غير مسموح لك بهذا الإجراء.');
+            return Exception('err_action_not_allowed'.tr());
           case 404:
-            return Exception('المحفظة غير موجودة.');
+            return Exception('err_wallet_not_found'.tr());
           case 500:
-            return Exception('خطأ في السيرفر. يرجى المحاولة لاحقاً.');
+            return Exception('err_server_try_later'.tr());
           default:
-            return Exception('خطأ في السيرفر برمز الحالة: $statusCode');
+            return Exception('err_server_status_code'.tr(namedArgs: {'code': '$statusCode'}));
         }
       case DioExceptionType.cancel:
-        return Exception('تم إلغاء الطلب.');
+        return Exception('err_request_cancelled'.tr());
       case DioExceptionType.connectionError:
-        return Exception('لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة.');
+        return Exception('err_no_internet'.tr());
       default:
-        return Exception('خطأ في الشبكة: ${e.message}');
+        return Exception('err_network_detail'.tr(namedArgs: {'error': '${e.message}'}));
     }
   }
 }

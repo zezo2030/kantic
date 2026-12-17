@@ -77,9 +77,7 @@ class WalletCubit extends Cubit<WalletState> {
     }
   }
 
-  Future<void> rechargeWallet({
-    required double amount,
-  }) async {
+  Future<void> rechargeWallet({required double amount}) async {
     final currentLoaded = state is WalletLoaded ? state as WalletLoaded : null;
 
     emit(

@@ -35,9 +35,10 @@ class LoyaltyTransactionModel {
     return LoyaltyTransactionModel(
       id: json['id'] as String? ?? '',
       type: json['type'] as String? ?? 'unknown',
-      points: toInt(json['points']),
+      // API (Nest/TypeORM) exposes loyalty delta as `pointsChange`
+      points: toInt(json['pointsChange'] ?? json['points']),
       amountChange: toDoubleOrNull(json['amountChange']),
-      note: json['note'] as String?,
+      note: json['note'] as String? ?? json['reason'] as String?,
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'] as String) ?? DateTime.now()
           : DateTime.now(),

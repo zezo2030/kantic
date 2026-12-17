@@ -6,14 +6,22 @@ class BookingTicketRef extends Equatable {
   final String status;
   final Map<String, dynamic>? metadata;
 
+  /// بداية/نهاية صلاحية التذكرة كما يرسلها الباك اند.
+  /// تكون `null` للتذاكر المجانية المفتوحة (بلا تاريخ محدد) التي تُفعّل
+  /// عند أول مسح، فلا نعرض لها نطاق تواريخ مضلِّل.
+  final DateTime? validFrom;
+  final DateTime? validUntil;
+
   const BookingTicketRef({
     required this.id,
     required this.status,
     this.metadata,
+    this.validFrom,
+    this.validUntil,
   });
 
   @override
-  List<Object?> get props => [id, status, metadata];
+  List<Object?> get props => [id, status, metadata, validFrom, validUntil];
 }
 
 class BookingEntity extends Equatable {
@@ -60,6 +68,11 @@ class BookingEntity extends Equatable {
     this.branchNameEn,
     this.ticketRefs = const [],
   });
+
+  /// السعر الصافي المطلوب دفعه بعد خصم الكوبون.
+  /// الباك إند يحفظ [totalPrice] بعد طرح الخصم أصلاً (quote.totalPrice)،
+  /// و[discountAmount] للعرض فقط؛ طرحه مرة أخرى كان يُظهر سعراً أقل مما يُدفع.
+  double get netPrice => totalPrice < 0 ? 0 : totalPrice;
 
   @override
   List<Object?> get props => [

@@ -64,9 +64,7 @@ class _KineticForgotPasswordScreenState
               });
             } else if (state is AuthError) {
               if (!context.mounted) return;
-              final String text = state.message == 'operation_failed'
-                  ? easy_localization.tr('operation_failed')
-                  : state.message;
+              final String text = easy_localization.tr(state.message);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Row(

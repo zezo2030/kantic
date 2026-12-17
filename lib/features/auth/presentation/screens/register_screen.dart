@@ -44,7 +44,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           } else if (state is AuthError) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(state.message),
+                content: Text(state.message.tr()),
                 backgroundColor: Theme.of(context).colorScheme.error,
               ),
             );
@@ -135,4 +135,3 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 }
-

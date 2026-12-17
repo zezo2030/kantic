@@ -28,9 +28,5 @@ class WalletRechargeResult {
   final String? redirectUrl;
   final String? chargeId;
 
-  WalletRechargeResult({
-    this.paymentId,
-    this.redirectUrl,
-    this.chargeId,
-  });
+  WalletRechargeResult({this.paymentId, this.redirectUrl, this.chargeId});
 }

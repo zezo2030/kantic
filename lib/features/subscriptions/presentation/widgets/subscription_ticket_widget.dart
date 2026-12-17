@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:iconsax/iconsax.dart';
 import '../../data/models/subscription_purchase_model.dart';
 import '../../../../core/theme/app_colors.dart';
+import 'plan_thumb.dart';
 
 class SubscriptionTicketWidget extends StatelessWidget {
   final SubscriptionPurchaseModel purchase;
@@ -19,13 +20,14 @@ class SubscriptionTicketWidget extends StatelessWidget {
 
   Color _getStatusColor() {
     final status = purchase.status.toLowerCase();
-    final daysLeft = purchase.endsAt.difference(DateTime.now()).inDays;
-    final isExpired = daysLeft <= 0;
+    final isExpired = purchase.isExpired;
 
     if (isExpired) return AppColors.errorColor;
     switch (status) {
       case 'active':
         return AppColors.successColor;
+      case 'scheduled':
+        return const Color(0xFF6366F1);
       case 'cancelled':
         return AppColors.errorColor;
       case 'pending':
@@ -37,8 +39,7 @@ class SubscriptionTicketWidget extends StatelessWidget {
 
   String _getStatusLabel() {
     final status = purchase.status.toLowerCase();
-    final daysLeft = purchase.endsAt.difference(DateTime.now()).inDays;
-    final isExpired = daysLeft <= 0;
+    final isExpired = purchase.isExpired;
 
     if (isExpired) return 'expired'.tr();
     return status == 'active' ? 'active'.tr() : status.tr();
@@ -48,14 +49,9 @@ class SubscriptionTicketWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final statusColor = _getStatusColor();
-    final dateFormat = DateFormat('dd MMM yyyy', 'ar');
+    final dateFormat = DateFormat('dd MMM yyyy', 'en');
 
-    // Gradient colors for subscription ticket (Elegant dark blue/purple or Gold)
-    // We'll use a premium looking gradient
-    final gradientColors = [
-      const Color(0xFF1E3A8A), // Deep Blue
-      const Color(0xFF312E81), // Indigo
-    ];
+    final gradientColors = [AppColors.primaryRed, const Color(0xFFD81B60)];
 
     return GestureDetector(
       onTap: () {
@@ -94,7 +90,7 @@ class SubscriptionTicketWidget extends StatelessWidget {
   }
 
   Widget _buildStubSection(BuildContext context, List<Color> gradientColors) {
-    final daysLeft = purchase.endsAt.difference(DateTime.now()).inDays;
+    final daysLeft = purchase.daysLeft;
 
     return Container(
       width: 100,
@@ -108,17 +104,16 @@ class SubscriptionTicketWidget extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Iconsax.crown, color: Colors.white, size: 28),
+          PlanThumb(
+            imageUrl: purchase.planImageUrl,
+            size: 56,
+            icon: Iconsax.card,
+            iconColor: Colors.white,
+            background: Colors.white.withValues(alpha: 0.15),
           ),
           const SizedBox(height: 12),
           Text(
-            daysLeft > 0 ? '$daysLeft' : '0',
+            daysLeft == null ? '∞' : '$daysLeft',
             style: const TextStyle(
               fontFamily: 'MontserratArabic',
               color: Colors.white,
@@ -205,7 +200,7 @@ class SubscriptionTicketWidget extends StatelessWidget {
   ) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF1F2937) : Colors.white,
         ),
@@ -254,6 +249,33 @@ class SubscriptionTicketWidget extends StatelessWidget {
               ],
             ),
 
+            if ((purchase.holderName ?? '').isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(
+                    Iconsax.user,
+                    size: 14,
+                    color: AppColors.textSecondary,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${'subscription_child_name_label'.tr()}: ${purchase.holderName}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'MontserratArabic',
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+
             // Middle - Dates
             Row(
               children: [
@@ -272,7 +294,9 @@ class SubscriptionTicketWidget extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        dateFormat.format(purchase.startedAt),
+                        purchase.isScheduled
+                            ? 'starts_on_activation'.tr()
+                            : dateFormat.format(purchase.startedAt),
                         style: const TextStyle(
                           fontFamily: 'MontserratArabic',
                           fontSize: 12,
@@ -305,7 +329,11 @@ class SubscriptionTicketWidget extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        dateFormat.format(purchase.endsAt),
+                        purchase.isScheduled
+                            ? '—'
+                            : purchase.endsAt == null
+                            ? 'subscription_unlimited'.tr()
+                            : dateFormat.format(purchase.endsAt!),
                         style: const TextStyle(
                           fontFamily: 'MontserratArabic',
                           fontSize: 12,
@@ -362,11 +390,11 @@ class SubscriptionTicketWidget extends StatelessWidget {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1E3A8A), // Match the stub gradient
+                      color: AppColors.primaryRed,
                       borderRadius: BorderRadius.circular(8),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF1E3A8A).withOpacity(0.3),
+                          color: AppColors.primaryRed.withOpacity(0.35),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),

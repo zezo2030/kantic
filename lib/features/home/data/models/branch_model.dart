@@ -1,23 +1,20 @@
-import 'package:json_annotation/json_annotation.dart';
 import '../../domain/entities/branch_entity.dart';
 
-part 'branch_model.g.dart';
-
-@JsonSerializable(createToJson: false)
 class BranchModel extends BranchEntity {
   const BranchModel({
     required super.id,
     required super.nameAr,
     required super.nameEn,
     required super.location,
-    required super.capacity,
     required super.status,
     super.descriptionAr,
     super.descriptionEn,
     super.contactPhone,
+    super.whatsappPhone,
     super.workingHours,
     super.amenities,
     super.videoUrl,
+    super.videoCoverUrl,
     super.coverImage,
     super.images,
     super.latitude,
@@ -31,38 +28,35 @@ class BranchModel extends BranchEntity {
     super.hallImages,
     super.hallVideoUrl,
     super.hallStatus,
+    super.hasEventBookings = true,
+    super.hasSchoolTrips = true,
     required super.createdAt,
     required super.updatedAt,
   });
 
   factory BranchModel.fromJson(Map<String, dynamic> json) {
-    // التحقق من وجود السعة ومعالجتها بشكل صحيح
-    final capacity = json['capacity'];
-    int parsedCapacity = 0;
-
-    if (capacity != null) {
-      if (capacity is int) {
-        parsedCapacity = capacity;
-      } else if (capacity is double) {
-        parsedCapacity = capacity.toInt();
-      } else if (capacity is String) {
-        final cleanValue = capacity.trim().replaceAll(RegExp(r'[^\d]'), '');
-        parsedCapacity = int.tryParse(cleanValue) ?? 0;
-      }
-    }
-
     return BranchModel(
       id: json['id']?.toString() ?? '',
       nameAr: (json['name_ar'] ?? json['nameAr'] ?? '').toString(),
       nameEn: (json['name_en'] ?? json['nameEn'] ?? '').toString(),
       location: json['location']?.toString() ?? '',
-      capacity: parsedCapacity,
       status: json['status']?.toString() ?? 'inactive',
       descriptionAr: (json['description_ar'] ?? json['descriptionAr'])
           ?.toString(),
       descriptionEn: (json['description_en'] ?? json['descriptionEn'])
           ?.toString(),
       contactPhone: (json['contact_phone'] ?? json['contactPhone'])?.toString(),
+      whatsappPhone: _readString(
+        json,
+        const [
+          'whatsapp_phone',
+          'whatsappPhone',
+          'whatsapp_number',
+          'whatsappNumber',
+          'branch_whatsapp',
+          'branchWhatsapp',
+        ],
+      ),
       workingHours:
           (json['workingHours'] ?? json['working_hours'])
               as Map<String, dynamic>?,
@@ -70,6 +64,8 @@ class BranchModel extends BranchEntity {
           ?.map((e) => e?.toString() ?? '')
           .toList(),
       videoUrl: json['videoUrl']?.toString(),
+      videoCoverUrl:
+          (json['videoCoverUrl'] ?? json['video_cover_url'])?.toString(),
       coverImage: (json['cover'] ?? json['coverImage'])?.toString(),
       images: ((json['images'] ?? json['gallery']) as List<dynamic>?)
           ?.map((e) => e?.toString() ?? '')
@@ -99,6 +95,10 @@ class BranchModel extends BranchEntity {
           : null,
       hallVideoUrl: (json['hallVideoUrl'] ?? json['hall_video_url'])?.toString(),
       hallStatus: (json['hallStatus'] ?? json['hall_status'] ?? 'available')?.toString(),
+      hasEventBookings:
+          json['hasEventBookings'] ?? json['has_event_bookings'] ?? true,
+      hasSchoolTrips:
+          json['hasSchoolTrips'] ?? json['has_school_trips'] ?? true,
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
           : DateTime.now(),
@@ -136,20 +136,31 @@ class BranchModel extends BranchEntity {
     return null;
   }
 
+  static String? _readString(Map<String, dynamic> json, List<String> keys) {
+    for (final key in keys) {
+      final value = json[key]?.toString().trim();
+      if (value != null && value.isNotEmpty) {
+        return value;
+      }
+    }
+    return null;
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,
       'name_ar': nameAr,
       'name_en': nameEn,
       'location': location,
-      'capacity': capacity,
       'status': status,
       'description_ar': descriptionAr,
       'description_en': descriptionEn,
       'contact_phone': contactPhone,
+      'whatsapp_phone': whatsappPhone,
       'working_hours': workingHours,
       'amenities': amenities,
       'videoUrl': videoUrl,
+      'videoCoverUrl': videoCoverUrl,
       'cover': coverImage,
       'images': images,
       'lat': latitude,
@@ -163,6 +174,8 @@ class BranchModel extends BranchEntity {
       'hallImages': hallImages,
       'hallVideoUrl': hallVideoUrl,
       'hallStatus': hallStatus,
+      'hasEventBookings': hasEventBookings,
+      'hasSchoolTrips': hasSchoolTrips,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
@@ -174,14 +187,15 @@ class BranchModel extends BranchEntity {
       nameAr: entity.nameAr,
       nameEn: entity.nameEn,
       location: entity.location,
-      capacity: entity.capacity,
       status: entity.status,
       descriptionAr: entity.descriptionAr,
       descriptionEn: entity.descriptionEn,
       contactPhone: entity.contactPhone,
+      whatsappPhone: entity.whatsappPhone,
       workingHours: entity.workingHours,
       amenities: entity.amenities,
       videoUrl: entity.videoUrl,
+      videoCoverUrl: entity.videoCoverUrl,
       coverImage: entity.coverImage,
       images: entity.images,
       latitude: entity.latitude,
@@ -195,6 +209,8 @@ class BranchModel extends BranchEntity {
       hallImages: entity.hallImages,
       hallVideoUrl: entity.hallVideoUrl,
       hallStatus: entity.hallStatus,
+      hasEventBookings: entity.hasEventBookings,
+      hasSchoolTrips: entity.hasSchoolTrips,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
     );
@@ -206,14 +222,15 @@ class BranchModel extends BranchEntity {
       nameAr: nameAr,
       nameEn: nameEn,
       location: location,
-      capacity: capacity,
       status: status,
       descriptionAr: descriptionAr,
       descriptionEn: descriptionEn,
       contactPhone: contactPhone,
+      whatsappPhone: whatsappPhone,
       workingHours: workingHours,
       amenities: amenities,
       videoUrl: videoUrl,
+      videoCoverUrl: videoCoverUrl,
       coverImage: coverImage,
       images: images,
       latitude: latitude,
@@ -227,6 +244,8 @@ class BranchModel extends BranchEntity {
       hallImages: hallImages,
       hallVideoUrl: hallVideoUrl,
       hallStatus: hallStatus,
+      hasEventBookings: hasEventBookings,
+      hasSchoolTrips: hasSchoolTrips,
       createdAt: createdAt,
       updatedAt: updatedAt,
     );

@@ -48,6 +48,28 @@ class SecureStorageService {
   Future<String?> getLanguage() async {
     return await _storage.read(key: AppConstants.languageKey);
   }
+
+  Future<void> savePendingGiftClaimToken(String token) async {
+    await _storage.write(
+      key: AppConstants.pendingGiftClaimTokenKey,
+      value: token,
+    );
+  }
+
+  Future<String?> getPendingGiftClaimToken() async {
+    return await _storage.read(key: AppConstants.pendingGiftClaimTokenKey);
+  }
+
+  Future<void> clearPendingGiftClaimToken() async {
+    await _storage.delete(key: AppConstants.pendingGiftClaimTokenKey);
+  }
+
+  // Code from a WhatsApp campaign link (/c/<code>), offered at checkout.
+  Future<void> savePendingCampaignCode(String code) =>
+      _storage.write(key: AppConstants.pendingCampaignCodeKey, value: code);
+
+  Future<String?> getPendingCampaignCode() =>
+      _storage.read(key: AppConstants.pendingCampaignCodeKey);
   
   // Check if user is logged in
   Future<bool> isLoggedIn() async {

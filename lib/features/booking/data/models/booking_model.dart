@@ -70,8 +70,17 @@ class BookingModel extends BookingEntity {
   String get displayTicketStatus =>
       ticketRefs.isNotEmpty ? ticketRefs.first.status : status;
 
+  /// تذكرة مفتوحة بلا تاريخ محدد: الباك اند يرسلها بـ validFrom/validUntil = null
+  /// وتُفعّل عند أول مسح. في هذه الحالة لا نعرض نطاق تواريخ ولا "أيام متبقية".
+  bool get isOpenEnded =>
+      ticketRefs.isNotEmpty &&
+      ticketRefs.first.validFrom == null &&
+      ticketRefs.first.validUntil == null;
+
   DateTime get displayValidUntil =>
-      startTime.add(Duration(hours: durationHours));
+      ticketRefs.isNotEmpty && ticketRefs.first.validUntil != null
+          ? ticketRefs.first.validUntil!
+          : startTime.add(Duration(hours: durationHours));
 
   factory BookingModel.fromJson(Map<String, dynamic> json) {
     int asInt(dynamic v) {
@@ -90,13 +99,13 @@ class BookingModel extends BookingEntity {
 
     DateTime asDate(dynamic v) {
       if (v is DateTime) return v;
-      return DateTime.tryParse(v?.toString() ?? '') ?? DateTime.now();
+      return DateTime.tryParse(v?.toString() ?? '')?.toLocal() ?? DateTime.now();
     }
 
     DateTime? asDateOrNull(dynamic v) {
       if (v == null) return null;
       if (v is DateTime) return v;
-      return DateTime.tryParse(v.toString());
+      return DateTime.tryParse(v.toString())?.toLocal();
     }
 
     Map<String, dynamic>? meta;
@@ -132,6 +141,8 @@ class BookingModel extends BookingEntity {
             id: tid,
             status: m['status']?.toString() ?? 'valid',
             metadata: tmeta,
+            validFrom: asDateOrNull(m['validFrom']),
+            validUntil: asDateOrNull(m['validUntil']),
           ),
         );
       }
@@ -190,6 +201,10 @@ class BookingModel extends BookingEntity {
               'id': t.id,
               'status': t.status,
               if (t.metadata != null) 'metadata': t.metadata,
+              if (t.validFrom != null)
+                'validFrom': t.validFrom!.toIso8601String(),
+              if (t.validUntil != null)
+                'validUntil': t.validUntil!.toIso8601String(),
             },
           )
           .toList(),

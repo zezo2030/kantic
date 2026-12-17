@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:dio/dio.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../models/loyalty_models.dart';
@@ -48,33 +49,33 @@ class LoyaltyRemoteDataSourceImpl implements LoyaltyRemoteDataSource {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        return Exception('انتهت مهلة الاتصال. يرجى التحقق من اتصال الإنترنت.');
+        return Exception('err_connection_timeout'.tr());
       case DioExceptionType.badResponse:
         final statusCode = e.response?.statusCode;
         final responseData = e.response?.data;
         final message = responseData is Map && responseData['message'] != null
             ? responseData['message']
-            : 'خطأ في الطلب';
+            : 'err_request_failed'.tr();
         switch (statusCode) {
           case 400:
             return Exception(message);
           case 401:
-            return Exception('غير مصرح لك بالوصول. يرجى تسجيل الدخول مرة أخرى.');
+            return Exception('err_unauthorized_login_again'.tr());
           case 403:
             return Exception(message.toString().contains('points')
-                ? 'نقاطك غير كافية لاستبدال تذكرة.'
-                : 'غير مسموح لك بهذا الإجراء.');
+                ? 'err_insufficient_points_ticket'.tr()
+                : 'err_action_not_allowed'.tr());
           case 404:
-            return Exception('الفرع غير موجود.');
+            return Exception('err_branch_not_found'.tr());
           case 500:
-            return Exception('خطأ في السيرفر. يرجى المحاولة لاحقاً.');
+            return Exception('err_server_try_later'.tr());
           default:
-            return Exception('خطأ برمز الحالة: $statusCode');
+            return Exception('err_status_code'.tr(namedArgs: {'code': '$statusCode'}));
         }
       case DioExceptionType.connectionError:
-        return Exception('لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة.');
+        return Exception('err_no_internet'.tr());
       default:
-        return Exception('خطأ في الشبكة: ${e.message}');
+        return Exception('err_network_detail'.tr(namedArgs: {'error': '${e.message}'}));
     }
   }
 }

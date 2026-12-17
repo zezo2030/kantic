@@ -5,6 +5,9 @@ class GetSubscriptionQuoteUseCase {
 
   GetSubscriptionQuoteUseCase(this.repository);
 
-  Future<Map<String, dynamic>> call(String subscriptionPlanId) =>
-      repository.getQuote(subscriptionPlanId);
+  Future<Map<String, dynamic>> call(
+    String subscriptionPlanId, {
+    String? couponCode,
+  }) =>
+      repository.getQuote(subscriptionPlanId, couponCode: couponCode);
 }

@@ -5,6 +5,7 @@ class OrganizingBranchEntity extends Equatable {
   final String? imageUrl;
   final String? videoUrl;
   final String? videoCoverUrl;
+  final String? whatsappPhone;
   final bool isActive;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -14,6 +15,7 @@ class OrganizingBranchEntity extends Equatable {
     this.imageUrl,
     this.videoUrl,
     this.videoCoverUrl,
+    this.whatsappPhone,
     required this.isActive,
     required this.createdAt,
     required this.updatedAt,
@@ -25,6 +27,7 @@ class OrganizingBranchEntity extends Equatable {
         imageUrl,
         videoUrl,
         videoCoverUrl,
+        whatsappPhone,
         isActive,
         createdAt,
         updatedAt,

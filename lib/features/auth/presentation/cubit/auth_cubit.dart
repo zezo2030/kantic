@@ -210,8 +210,8 @@ class AuthCubit extends Cubit<AuthState> {
           authResponse.refreshToken,
         );
 
-        // Save user data
-        await _storageService.saveUserData(authResponse.user.toString());
+        // Save user data as JSON (FCM registration reads the user id from it)
+        await _storageService.saveUserData(_userEntityToJson(authResponse.user));
 
         // Register FCM token after OTP verification
         try {
@@ -220,6 +220,11 @@ class AuthCubit extends Cubit<AuthState> {
         }
 
         emit(OtpVerified(authResponse: authResponse));
+        // An existing user is now signed in: everything app-wide (profile tab,
+        // wallet header, pending gift claim) waits for Authenticated.
+        if (authResponse.isNewUser != true) {
+          emit(Authenticated(user: authResponse.user));
+        }
       },
     );
   }
@@ -366,6 +371,12 @@ class AuthCubit extends Cubit<AuthState> {
     emit(Unauthenticated());
   }
 
+  /// The API rejected the refresh token (tokens already cleared).
+  void sessionExpired() {
+    if (state is Unauthenticated || state is Guest) return;
+    emit(Unauthenticated());
+  }
+
   // Enter as guest
   Future<void> enterAsGuest() async {
     emit(Guest());
@@ -460,6 +471,7 @@ class AuthCubit extends Cubit<AuthState> {
 
   // Delete user account
   Future<void> deleteAccount() async {
+    final previousState = state;
     emit(AccountDeleting());
 
     final result = await deleteAccountUseCase();
@@ -467,10 +479,15 @@ class AuthCubit extends Cubit<AuthState> {
     result.fold(
       (failure) {
         // Log the failure for debugging
-        
+
         // Extract and format error message
         final errorMessage = _formatDeleteAccountError(failure);
         emit(AccountDeleteError(message: errorMessage));
+        // Restore previous authenticated state so the profile screen
+        // does not fall through to its generic error view.
+        if (previousState is Authenticated) {
+          emit(previousState);
+        }
       },
       (_) async {
         // Unregister FCM token before logout

@@ -14,6 +14,7 @@ class CreateEventRequestModel {
   final bool acceptedTerms;
   final String paymentOption;
   final String? paymentMethod;
+  final String? couponCode;
 
   const CreateEventRequestModel({
     required this.type,
@@ -29,6 +30,7 @@ class CreateEventRequestModel {
     required this.acceptedTerms,
     required this.paymentOption,
     this.paymentMethod,
+    this.couponCode,
   });
 
   Map<String, dynamic> toJson() {
@@ -47,6 +49,8 @@ class CreateEventRequestModel {
       'paymentOption': paymentOption,
       if (paymentMethod != null && paymentMethod!.isNotEmpty)
         'paymentMethod': paymentMethod,
+      if (couponCode != null && couponCode!.isNotEmpty)
+        'couponCode': couponCode,
     };
   }
 }

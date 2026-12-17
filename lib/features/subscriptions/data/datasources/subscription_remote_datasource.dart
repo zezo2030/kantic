@@ -6,10 +6,17 @@ import '../models/subscription_purchase_model.dart';
 
 abstract class SubscriptionRemoteDataSource {
   Future<List<SubscriptionPlanModel>> fetchPlansForBranch(String branchId);
-  Future<Map<String, dynamic>> quote(String subscriptionPlanId);
+  Future<Map<String, dynamic>> quote(
+    String subscriptionPlanId, {
+    String? couponCode,
+  });
+  Future<String> uploadHolderPhoto({required MultipartFile file});
   Future<Map<String, dynamic>> createPurchase({
     required String subscriptionPlanId,
     required bool acceptedTerms,
+    required String holderName,
+    required String holderImageUrl,
+    String? couponCode,
   });
   Future<Map<String, dynamic>> fetchMySubscriptions({
     int page = 1,
@@ -45,10 +52,17 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
   }
 
   @override
-  Future<Map<String, dynamic>> quote(String subscriptionPlanId) async {
+  Future<Map<String, dynamic>> quote(
+    String subscriptionPlanId, {
+    String? couponCode,
+  }) async {
     final res = await dio.post(
       '${ApiConstants.baseUrl}${ApiConstants.subscriptionQuoteEndpoint}',
-      data: {'subscriptionPlanId': subscriptionPlanId},
+      data: {
+        'subscriptionPlanId': subscriptionPlanId,
+        if (couponCode != null && couponCode.isNotEmpty)
+          'couponCode': couponCode,
+      },
     );
     return unwrapData(res.data);
   }
@@ -57,15 +71,31 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
   Future<Map<String, dynamic>> createPurchase({
     required String subscriptionPlanId,
     required bool acceptedTerms,
+    required String holderName,
+    required String holderImageUrl,
+    String? couponCode,
   }) async {
     final res = await dio.post(
       '${ApiConstants.baseUrl}${ApiConstants.subscriptionPurchasesEndpoint}',
       data: {
         'subscriptionPlanId': subscriptionPlanId,
         'acceptedTerms': acceptedTerms,
+        'holderName': holderName,
+        'holderImageUrl': holderImageUrl,
+        if (couponCode != null && couponCode.isNotEmpty)
+          'couponCode': couponCode,
       },
     );
     return unwrapData(res.data);
+  }
+
+  @override
+  Future<String> uploadHolderPhoto({required MultipartFile file}) async {
+    final res = await dio.post(
+      '${ApiConstants.baseUrl}${ApiConstants.subscriptionUploadHolderPhotoEndpoint}',
+      data: FormData.fromMap({'file': file}),
+    );
+    return unwrapData(res.data)['imageUrl']?.toString() ?? '';
   }
 
   @override

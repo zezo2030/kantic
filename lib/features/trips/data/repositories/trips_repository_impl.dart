@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:dio/dio.dart';
 
 import '../../domain/entities/create_trip_request_input.dart';
@@ -23,7 +24,7 @@ class TripsRepositoryImpl implements TripsRepository {
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw Exception('فشل إنشاء طلب الرحلة: $e');
+      throw Exception('trip_err_create'.tr(namedArgs: {'error': '$e'}));
     }
   }
 
@@ -40,7 +41,7 @@ class TripsRepositoryImpl implements TripsRepository {
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw Exception('تعذر تحميل إعدادات الرحلة المدرسية: $e');
+      throw Exception('trip_err_load_config'.tr(namedArgs: {'error': '$e'}));
     }
   }
 
@@ -51,7 +52,7 @@ class TripsRepositoryImpl implements TripsRepository {
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw Exception('فشل جلب تفاصيل طلب الرحلة: $e');
+      throw Exception('trip_err_load_details'.tr(namedArgs: {'error': '$e'}));
     }
   }
 
@@ -68,7 +69,7 @@ class TripsRepositoryImpl implements TripsRepository {
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw Exception('تعذر تحميل قائمة طلبات الرحلات: $e');
+      throw Exception('trip_err_load_list'.tr(namedArgs: {'error': '$e'}));
     }
   }
 
@@ -86,7 +87,7 @@ class TripsRepositoryImpl implements TripsRepository {
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw Exception('تعذر إرسال الطلب للمراجعة: $e');
+      throw Exception('trip_err_submit'.tr(namedArgs: {'error': '$e'}));
     }
   }
 
@@ -107,7 +108,7 @@ class TripsRepositoryImpl implements TripsRepository {
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw Exception('تعذر رفع ملف الطلاب: $e');
+      throw Exception('trip_err_upload_students'.tr(namedArgs: {'error': '$e'}));
     }
   }
 
@@ -120,7 +121,7 @@ class TripsRepositoryImpl implements TripsRepository {
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw Exception('تعذر جلب تذاكر الرحلة: $e');
+      throw Exception('trip_err_load_tickets'.tr(namedArgs: {'error': '$e'}));
     }
   }
 
@@ -137,7 +138,7 @@ class TripsRepositoryImpl implements TripsRepository {
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw Exception('تعذر إلغاء طلب الرحلة: $e');
+      throw Exception('trip_err_cancel'.tr(namedArgs: {'error': '$e'}));
     }
   }
 
@@ -154,7 +155,7 @@ class TripsRepositoryImpl implements TripsRepository {
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
-      throw Exception('تعذر تحديث طلب الرحلة: $e');
+      throw Exception('trip_err_update'.tr(namedArgs: {'error': '$e'}));
     }
   }
 
@@ -167,19 +168,19 @@ class TripsRepositoryImpl implements TripsRepository {
     switch (status) {
       case 400:
         return Exception(
-          message ?? 'البيانات غير صحيحة، يرجى التحقق والمحاولة.',
+          message ?? 'err_invalid_data_check'.tr(),
         );
       case 401:
       case 403:
-        return Exception('يرجى تسجيل الدخول للوصول إلى هذه الميزة.');
+        return Exception('err_login_required_feature'.tr());
       case 404:
-        return Exception('لم يتم العثور على طلب الرحلة.');
+        return Exception('trip_err_not_found'.tr());
       case 409:
-        return Exception(message ?? 'يوجد تعارض في حالة الطلب الحالية.');
+        return Exception(message ?? 'err_request_state_conflict'.tr());
       case 500:
-        return Exception('حدث خطأ في الخادم، حاول لاحقاً.');
+        return Exception('err_server_try_later'.tr());
       default:
-        return Exception(message ?? 'خطأ غير متوقع: ${error.message}');
+        return Exception(message ?? 'err_unexpected_detail'.tr(namedArgs: {'error': '${error.message}'}));
     }
   }
 }

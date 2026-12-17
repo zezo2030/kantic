@@ -7,13 +7,13 @@ import '../../../branches/presentation/cubit/branches_cubit.dart';
 import '../../../branches/presentation/cubit/branches_state.dart';
 import '../../../branches/data/branches_api.dart';
 import '../../../branches/data/branches_repository.dart';
-import '../../../../core/widgets/gradient_segmented_toggle.dart';
+import '../../../../core/widgets/orb_tab_toggle.dart';
 import '../../../../core/services/location_service_prompt.dart';
 import '../cubit/home_cubit.dart';
 import '../../di/home_injection.dart';
 
 /// Main home page with tabs for Branches (home) and Map views
-/// Features a gradient segmented toggle that persists across both views
+/// Features a floating orb toggle that persists across both views
 class HomeTabsPage extends StatefulWidget {
   const HomeTabsPage({super.key});
 
@@ -102,7 +102,7 @@ class _HomeTabsPageState extends State<HomeTabsPage>
                     ),
                   ),
 
-                  // Floating bottom-center gradient toggle
+                  // Floating bottom-center orb toggle
                   Positioned(
                     left: 0,
                     right: 0,
@@ -113,15 +113,9 @@ class _HomeTabsPageState extends State<HomeTabsPage>
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 24),
                         child: Center(
-                          child: FractionallySizedBox(
-                            widthFactor:
-                                0.50, // further reduce width to match reference pill
-                            child: GradientSegmentedToggle(
-                              labels: ['branches'.tr(), 'map'.tr()],
-                              controller: _tabController,
-                              height: 56,
-                              borderRadius: 32,
-                            ),
+                          child: OrbTabToggle(
+                            labels: ['branches'.tr(), 'map'.tr()],
+                            controller: _tabController,
                           ),
                         ),
                       ),

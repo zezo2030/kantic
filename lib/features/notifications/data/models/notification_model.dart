@@ -36,16 +36,23 @@ class NotificationModel extends HiveObject {
   });
 
   factory NotificationModel.fromFirebase(Map<String, dynamic> data) {
+    final nestedData = data['data'] is Map
+        ? Map<String, dynamic>.from(data['data'] as Map)
+        : null;
+    final payload = nestedData ?? Map<String, dynamic>.from(data);
+
     return NotificationModel(
       id: data['id'] ?? DateTime.now().millisecondsSinceEpoch.toString(),
       title: data['title'] ?? '',
       body: data['body'] ?? '',
       type: data['type'] ?? 'general',
-      timestamp: data['timestamp'] != null
+      timestamp: data['createdAt'] != null
+          ? DateTime.parse(data['createdAt'])
+          : data['timestamp'] != null
           ? DateTime.parse(data['timestamp'])
           : DateTime.now(),
-      isRead: false,
-      data: data,
+      isRead: data['isRead'] == true,
+      data: payload,
     );
   }
 

@@ -7,8 +7,10 @@ class CreatePaymentIntentRequestModel {
   final String? subscriptionPlanId;
   final String? offerBookingId;
   final String? offerProductId;
+  final String? giftOrderId;
   final bool? acceptedTerms;
   final Map<String, dynamic>? eventRequestPayload;
+  final Map<String, dynamic>? tripRequestPayload;
   final String method; // credit_card / wallet
 
   CreatePaymentIntentRequestModel({
@@ -19,8 +21,10 @@ class CreatePaymentIntentRequestModel {
     this.subscriptionPlanId,
     this.offerBookingId,
     this.offerProductId,
+    this.giftOrderId,
     this.acceptedTerms,
     this.eventRequestPayload,
+    this.tripRequestPayload,
     required this.method,
   });
 
@@ -39,9 +43,13 @@ class CreatePaymentIntentRequestModel {
       'offerBookingId': offerBookingId,
     if (offerProductId != null && offerProductId!.isNotEmpty)
       'offerProductId': offerProductId,
+    if (giftOrderId != null && giftOrderId!.isNotEmpty)
+      'giftOrderId': giftOrderId,
     if (acceptedTerms != null) 'acceptedTerms': acceptedTerms,
     if (eventRequestPayload != null && eventRequestPayload!.isNotEmpty)
       'eventRequestPayload': eventRequestPayload,
+    if (tripRequestPayload != null && tripRequestPayload!.isNotEmpty)
+      'tripRequestPayload': tripRequestPayload,
     'method': method,
   };
 }
@@ -50,6 +58,9 @@ class PaymentIntentResponseModel {
   final String paymentId;
   final String chargeId;
   final String? redirectUrl;
+  final String? provider;
+  final String? flowType;
+  final Map<String, dynamic>? walletSessionData;
   /// Payable amount in major units (e.g. SAR), from backend — must match Moyasar charge for confirm.
   final double? amount;
 
@@ -57,6 +68,9 @@ class PaymentIntentResponseModel {
     required this.paymentId,
     required this.chargeId,
     this.redirectUrl,
+    this.provider,
+    this.flowType,
+    this.walletSessionData,
     this.amount,
   });
 
@@ -81,6 +95,13 @@ class PaymentIntentResponseModel {
           data['redirectUrl']?.toString() ??
           data['redirect_url']?.toString() ??
           data['url']?.toString(),
+      provider: data['provider']?.toString(),
+      flowType: data['flowType']?.toString(),
+      walletSessionData: data['walletSessionData'] is Map<String, dynamic>
+          ? data['walletSessionData'] as Map<String, dynamic>
+          : data['walletSessionData'] is Map
+              ? Map<String, dynamic>.from(data['walletSessionData'] as Map)
+              : null,
       amount: _parseAmount(data['amount']),
     );
   }
@@ -92,8 +113,10 @@ class ConfirmPaymentRequestModel {
   final String? tripRequestId;
   final String? subscriptionPurchaseId;
   final String? offerBookingId;
+  final String? giftOrderId;
   final String paymentId;
   final String? chargeId;
+  final String? provider;
 
   ConfirmPaymentRequestModel({
     this.bookingId,
@@ -101,8 +124,10 @@ class ConfirmPaymentRequestModel {
     this.tripRequestId,
     this.subscriptionPurchaseId,
     this.offerBookingId,
+    this.giftOrderId,
     required this.paymentId,
     this.chargeId,
+    this.provider,
   });
 
   Map<String, dynamic> toJson() => {
@@ -116,9 +141,14 @@ class ConfirmPaymentRequestModel {
       'subscriptionPurchaseId': subscriptionPurchaseId,
     if (offerBookingId != null && offerBookingId!.isNotEmpty)
       'offerBookingId': offerBookingId,
+    if (giftOrderId != null && giftOrderId!.isNotEmpty)
+      'giftOrderId': giftOrderId,
     'paymentId': paymentId,
+    if (provider != null && provider!.trim().isNotEmpty) 'provider': provider,
     if (chargeId != null && chargeId!.trim().isNotEmpty)
       'gatewayPayload': {
+        if (provider != null && provider!.trim().isNotEmpty)
+          'provider': provider,
         'moyasarPaymentId': chargeId,
         'paymentId': chargeId,
       },
@@ -129,14 +159,21 @@ class ConfirmPaymentResponseModel {
   final bool success;
   final String? transactionId;
   final DateTime? paidAt;
-  /// Returned by the backend when the pay-first event request flow completes.
   final String? eventRequestId;
+  final String? tripRequestId;
+  final String? subscriptionPurchaseId;
+  final String? offerBookingId;
+  final String? message;
 
   ConfirmPaymentResponseModel({
     required this.success,
     this.transactionId,
     this.paidAt,
     this.eventRequestId,
+    this.tripRequestId,
+    this.subscriptionPurchaseId,
+    this.offerBookingId,
+    this.message,
   });
 
   factory ConfirmPaymentResponseModel.fromJson(Map<String, dynamic> json) {
@@ -150,7 +187,25 @@ class ConfirmPaymentResponseModel {
           ? DateTime.tryParse(data['paidAt'].toString())
           : null,
       eventRequestId: data['eventRequestId']?.toString(),
+      tripRequestId: data['tripRequestId']?.toString(),
+      subscriptionPurchaseId: data['subscriptionPurchaseId']?.toString(),
+      offerBookingId: data['offerBookingId']?.toString(),
+      // A non-2xx confirm carries no `data` wrapper, and a 2xx one may still
+      // report success:false with an explanation next to it.
+      message: extractApiMessage(data) ?? extractApiMessage(json),
     );
   }
 }
 
+/// Pulls the server's human-readable `message` out of an API payload.
+/// NestJS validation errors arrive as a list, so those are joined instead of
+/// stringified into `[...]`.
+String? extractApiMessage(dynamic payload) {
+  if (payload is! Map) return null;
+  final raw = payload['message'];
+  if (raw == null) return null;
+  final text = raw is List
+      ? raw.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).join('\n')
+      : raw.toString().trim();
+  return text.isEmpty ? null : text;
+}

@@ -15,6 +15,7 @@ Map<String, dynamic> _$OrganizingBranchModelToJson(
       'imageUrl': instance.imageUrl,
       'videoUrl': instance.videoUrl,
       'videoCoverUrl': instance.videoCoverUrl,
+      'whatsappPhone': instance.whatsappPhone,
       'isActive': instance.isActive,
       'createdAt': instance.createdAt.toIso8601String(),
       'updatedAt': instance.updatedAt.toIso8601String(),

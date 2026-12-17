@@ -1,4 +1,5 @@
 // Booking Remote DataSource - Data Layer
+import 'package:easy_localization/easy_localization.dart';
 import 'package:dio/dio.dart';
 import '../../../../core/constants/api_constants.dart';
 import '../models/booking_model.dart';
@@ -87,11 +88,11 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
           throw _handleDioException(e);
         }
       } catch (e) {
-        throw Exception('خطأ غير متوقع: $e');
+        throw Exception('err_unexpected_detail'.tr(namedArgs: {'error': '$e'}));
       }
     }
 
-    throw Exception('فشل في الحصول على عرض السعر بعد $maxRetries محاولات');
+    throw Exception('err_quote_failed_retries'.tr(namedArgs: {'count': '$maxRetries'}));
   }
 
   @override
@@ -169,7 +170,7 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        return Exception('انتهت مهلة الاتصال. يرجى التحقق من اتصال الإنترنت.');
+        return Exception('err_connection_timeout'.tr());
       case DioExceptionType.badResponse:
         final statusCode = e.response?.statusCode;
         final responseData = e.response?.data;
@@ -183,36 +184,36 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
             
             if (message != null && message.contains('pricing configuration')) {
               return Exception(
-                'الفرع لا يحتوي على إعدادات التسعير. يرجى التواصل مع الدعم الفني.',
+                'err_branch_no_pricing'.tr(),
               );
             }
             
             return Exception(
-              'طلب غير صحيح. يرجى التحقق من بيانات الحجز المرسلة.',
+              'err_invalid_booking_request'.tr(),
             );
           case 401:
             return Exception(
-              'غير مصرح لك بالوصول. يرجى تسجيل الدخول مرة أخرى.',
+              'err_unauthorized_login_again'.tr(),
             );
           case 403:
-            return Exception('غير مسموح لك بإنشاء حجوزات.');
+            return Exception('err_booking_not_allowed'.tr());
           case 404:
-            return Exception('الفرع غير موجود.');
+            return Exception('err_branch_not_found'.tr());
           case 409:
-            return Exception('الفرع غير متاح في الوقت المحدد.');
+            return Exception('err_branch_unavailable_at_time'.tr());
           case 500:
             return Exception(
-              'خطأ في السيرفر. يرجى المحاولة لاحقاً أو التواصل مع الدعم الفني.',
+              'err_server_contact_support'.tr(),
             );
           default:
-            return Exception('خطأ في السيرفر برمز الحالة: $statusCode');
+            return Exception('err_server_status_code'.tr(namedArgs: {'code': '$statusCode'}));
         }
       case DioExceptionType.cancel:
-        return Exception('تم إلغاء الطلب.');
+        return Exception('err_request_cancelled'.tr());
       case DioExceptionType.connectionError:
-        return Exception('لا يوجد اتصال بالإنترنت. يرجى التحقق من الشبكة.');
+        return Exception('err_no_internet'.tr());
       default:
-        return Exception('خطأ في الشبكة: ${e.message}');
+        return Exception('err_network_detail'.tr(namedArgs: {'error': '${e.message}'}));
     }
   }
 }

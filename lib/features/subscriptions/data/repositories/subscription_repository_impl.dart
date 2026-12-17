@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+
 import '../../domain/repositories/subscription_repository.dart';
 import '../datasources/subscription_remote_datasource.dart';
 import '../models/subscription_plan_model.dart';
@@ -15,17 +17,30 @@ class SubscriptionRepositoryImpl implements SubscriptionRepository {
       remote.fetchPlansForBranch(branchId);
 
   @override
-  Future<Map<String, dynamic>> getQuote(String subscriptionPlanId) =>
-      remote.quote(subscriptionPlanId);
+  Future<Map<String, dynamic>> getQuote(
+    String subscriptionPlanId, {
+    String? couponCode,
+  }) =>
+      remote.quote(subscriptionPlanId, couponCode: couponCode);
+
+  @override
+  Future<String> uploadHolderPhoto({required MultipartFile file}) =>
+      remote.uploadHolderPhoto(file: file);
 
   @override
   Future<Map<String, dynamic>> createPurchase({
     required String subscriptionPlanId,
     required bool acceptedTerms,
+    required String holderName,
+    required String holderImageUrl,
+    String? couponCode,
   }) =>
       remote.createPurchase(
         subscriptionPlanId: subscriptionPlanId,
         acceptedTerms: acceptedTerms,
+        holderName: holderName,
+        holderImageUrl: holderImageUrl,
+        couponCode: couponCode,
       );
 
   @override

@@ -1,13 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../domain/entities/branch_entity.dart';
 import '../../../branches/presentation/pages/branches_map_page.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/url_utils.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
+const _violet = Color(0xFF7C4DFF);
+const _ember = [Color(0xFFFF8A00), Color(0xFFE10000)];
+const _brown = Color(0xFF8A6A4A);
+
+/// Nearby branches, "Playful" style: a sticker header with a radar that pulses
+/// while locating, and a swipeable row of postcard-like branch cards sorted by
+/// distance, the closest one wearing a «الأقرب» sticker.
 class NearbyBranchesSection extends StatefulWidget {
   final List<BranchEntity> branches;
   final VoidCallback? onViewAll;
@@ -22,11 +30,7 @@ class NearbyBranchesSection extends StatefulWidget {
   State<NearbyBranchesSection> createState() => _NearbyBranchesSectionState();
 }
 
-class _NearbyBranchesSectionState extends State<NearbyBranchesSection>
-    with TickerProviderStateMixin {
-  late AnimationController _animationController;
-  late Animation<double> _fadeAnimation;
-  late Animation<Offset> _slideAnimation;
+class _NearbyBranchesSectionState extends State<NearbyBranchesSection> {
   late List<BranchEntity> _sortedBranches;
   final Map<String, double> _branchDistances = {};
   bool _isLoadingLocation = false;
@@ -36,24 +40,6 @@ class _NearbyBranchesSectionState extends State<NearbyBranchesSection>
   void initState() {
     super.initState();
     _sortedBranches = List.from(widget.branches);
-    _animationController = AnimationController(
-      duration: const Duration(milliseconds: 800),
-      vsync: this,
-    );
-
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
-    );
-
-    _slideAnimation =
-        Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(
-          CurvedAnimation(
-            parent: _animationController,
-            curve: Curves.easeOutCubic,
-          ),
-        );
-
-    _animationController.forward();
     _fetchNearbyBranches();
   }
 
@@ -68,172 +54,148 @@ class _NearbyBranchesSectionState extends State<NearbyBranchesSection>
   }
 
   @override
-  void dispose() {
-    _animationController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     if (widget.branches.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    return AnimatedBuilder(
-      animation: _animationController,
-      builder: (context, child) {
-        return FadeTransition(
-          opacity: _fadeAnimation,
-          child: SlideTransition(
-            position: _slideAnimation,
-            child: Container(
-              margin: const EdgeInsets.symmetric(vertical: 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Section Header
-                  _buildSectionHeader(),
-
-                  const SizedBox(height: 20),
-
-                  if (_isLoadingLocation)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation(
-                                Theme.of(context).primaryColor,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              'detecting_location'.tr(),
-                              style: TextStyle(
-                                color: AppColors.luxuryTextSecondary,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                  if (_locationMessage != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Text(
-                        _locationMessage!,
-                        style: TextStyle(
-                          color: AppColors.luxuryTextSecondary,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-
-                  // Branches List
-                  _buildBranchesList(),
-                ],
-              ),
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildSectionHeader(),
+        const SizedBox(height: 12),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          child: _isLoadingLocation || _locationMessage != null
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+                  child: _buildLocationNote(),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+        SizedBox(
+          height: 318,
+          child: ListView.separated(
+            // Let the «الأقرب» sticker and distance bubble overflow upwards
+            // over the header instead of being cut at the list's edge.
+            clipBehavior: Clip.none,
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+            itemCount: _sortedBranches.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 14),
+            itemBuilder: (context, index) {
+              final branch = _sortedBranches[index];
+              return _buildBranchCard(
+                    branch,
+                    _branchDistances[branch.id],
+                    index,
+                  )
+                  .animate(key: ValueKey(branch.id))
+                  .fadeIn(delay: (index * 90).ms, duration: 350.ms)
+                  .slideX(
+                    begin: 0.35,
+                    delay: (index * 90).ms,
+                    duration: 900.ms,
+                    curve: Curves.elasticOut,
+                  );
+            },
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 
   Widget _buildSectionHeader() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 18),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Title with Icon is now wrapped in a Flexible to allow View All to stay on the far end
-          Flexible(
-            flex: 2,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+          _RadarBadge(scanning: _isLoadingLocation),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    gradient: AppColors.luxuryRedGradient,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.luxuryDeepRed.withOpacity(0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
+                Transform.rotate(
+                  angle: -0.025,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: _violet, width: 2),
+                    ),
+                    child: Text(
+                      'nearby_branches'.tr(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: _violet,
                       ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.near_me,
-                    color: Colors.white,
-                    size: 20,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'nearby_branches'.tr(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.luxuryTextPrimary,
-                              fontSize: 18,
-                            ),
-                      ),
-                      Text(
-                        'closest_to_you'.tr(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: AppColors.luxuryTextSecondary,
-                              fontSize: 12,
-                            ),
-                      ),
-                    ],
+                const SizedBox(height: 5),
+                Text(
+                  'closest_to_you'.tr(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: _brown,
                   ),
                 ),
               ],
             ),
           ),
-
-          // View All Button - Pushed to the far end
           if (widget.onViewAll != null)
-            TextButton(
-              onPressed: widget.onViewAll,
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                foregroundColor: Theme.of(context).primaryColor,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'view_all'.tr(),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
+            _Pressable(
+              onTap: widget.onViewAll!,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: _violet, width: 2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _violet.withValues(alpha: 0.35),
+                      offset: const Offset(0, 3),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.arrow_forward_ios, size: 10),
-                ],
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'view_all'.tr(),
+                      style: const TextStyle(
+                        color: _violet,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 11,
+                          color: _violet,
+                        )
+                        .animate(onPlay: (c) => c.repeat(reverse: true))
+                        .moveX(begin: 0, end: 3, duration: 600.ms),
+                  ],
+                ),
               ),
             ),
         ],
@@ -241,243 +203,266 @@ class _NearbyBranchesSectionState extends State<NearbyBranchesSection>
     );
   }
 
-  Widget _buildBranchesList() {
-    return ListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: _sortedBranches.length,
-      itemBuilder: (context, index) {
-        final branch = _sortedBranches[index];
-        final distance = _branchDistances[branch.id];
-
-        return _buildNearbyBranchCard(branch, distance, index);
-      },
-    );
-  }
-
-  Widget _buildNearbyBranchCard(
-    BranchEntity branch,
-    double? distance,
-    int index,
-  ) {
+  Widget _buildLocationNote() {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.luxuryShadowLight,
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+        color: _violet.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          if (_isLoadingLocation)
+            const SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: _violet,
+              ),
+            )
+          else
+            const Icon(Iconsax.info_circle, size: 16, color: _violet),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _isLoadingLocation
+                  ? 'detecting_location'.tr()
+                  : _locationMessage ?? '',
+              style: const TextStyle(
+                color: _brown,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+    );
+  }
+
+  Widget _buildBranchCard(BranchEntity branch, double? distance, int index) {
+    final isNearest = index == 0 && distance != null;
+    final active = branch.status == 'active';
+    final name = context.locale.languageCode == 'ar'
+        ? branch.nameAr
+        : branch.nameEn;
+
+    return _Pressable(
+      onTap: () => _onBranchTap(branch),
+      child: SizedBox(
+        width: 236,
+        child: Stack(
+          clipBehavior: Clip.none,
           children: [
-            Expanded(
-              child: InkWell(
-                onTap: () => _onBranchTap(branch),
-                borderRadius: BorderRadius.circular(16),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      _buildBranchThumb(branch),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(
+                  color: isNearest ? const Color(0xFFFFC23D) : Colors.white,
+                  width: 3,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: (isNearest ? _ember.first : _violet).withValues(
+                      alpha: 0.18,
+                    ),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: SizedBox(
+                        height: 140,
+                        child: Stack(
+                          fit: StackFit.expand,
                           children: [
-                            Text(
-                              context.locale.languageCode == 'ar'
-                                  ? branch.nameAr
-                                  : branch.nameEn,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.luxuryTextPrimary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.place,
-                                  size: 14,
-                                  color: AppColors.luxuryTextSecondary,
+                            _buildBranchImage(branch),
+                            const DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [Colors.transparent, Color(0x66000000)],
+                                  stops: [0.5, 1],
                                 ),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    branch.location,
-                                    style: TextStyle(
-                                      color: AppColors.luxuryTextSecondary,
-                                      fontSize: 12,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            PositionedDirectional(
+                              bottom: 8,
+                              start: 8,
+                              child: _StatusPill(active: active),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF2B1A0E),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              const Icon(
+                                Iconsax.location,
+                                size: 13,
+                                color: _brown,
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  branch.location,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: _brown,
+                                    fontSize: 11.5,
                                   ),
                                 ),
-                              ],
-                            ),
-                            if (distance != null) ...[
-                              const SizedBox(height: 6),
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 4,
-                                    ),
+                              ),
+                            ],
+                          ),
+                          const Spacer(),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _Pressable(
+                                  onTap: () => _onBranchTap(branch),
+                                  child: Container(
+                                    height: 40,
+                                    alignment: Alignment.center,
                                     decoration: BoxDecoration(
-                                      color: AppColors.primaryRed.withOpacity(0.1),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: AppColors.primaryRed.withOpacity(0.2),
-                                        width: 0.5,
+                                      gradient: const LinearGradient(
+                                        colors: _ember,
                                       ),
+                                      borderRadius: BorderRadius.circular(20),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: _ember.last.withValues(
+                                            alpha: 0.35,
+                                          ),
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(
-                                          Icons.navigation,
-                                          size: 10,
-                                          color: AppColors.primaryRed,
+                                        const Icon(
+                                          Iconsax.ticket,
+                                          size: 16,
+                                          color: Colors.white,
                                         ),
-                                        const SizedBox(width: 4),
+                                        const SizedBox(width: 6),
                                         Text(
-                                          '${distance.toStringAsFixed(1)} ${'km'.tr()}',
-                                          style: TextStyle(
-                                            color: AppColors.primaryRed,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
+                                          'book_now'.tr(),
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w900,
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
-                            ],
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
+                              const SizedBox(width: 8),
+                              _Pressable(
+                                onTap: () => _openMapsForBranch(branch),
+                                child: Container(
+                                  width: 40,
+                                  height: 40,
                                   decoration: BoxDecoration(
-                                    color: branch.status == 'active'
-                                        ? AppColors.successColor
-                                            .withOpacity(0.1)
-                                        : AppColors.warningColor
-                                            .withOpacity(0.1),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    branch.status == 'active'
-                                        ? 'active'.tr()
-                                        : 'inactive'.tr(),
-                                    style: TextStyle(
-                                      color: branch.status == 'active'
-                                          ? AppColors.successColor
-                                          : AppColors.warningColor,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
+                                    color: _violet.withValues(alpha: 0.1),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: _violet.withValues(alpha: 0.4),
+                                      width: 1.5,
                                     ),
                                   ),
-                                ),
-                                if (branch.capacity > 0)
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.people,
-                                        size: 12,
-                                        color: AppColors.luxuryTextSecondary,
-                                      ),
-                                      const SizedBox(width: 2),
-                                      Text(
-                                        '${'capacity'.tr()}: ${branch.capacity}',
-                                        style: TextStyle(
-                                          color: AppColors.luxuryTextSecondary,
-                                          fontSize: 10,
-                                        ),
-                                      ),
-                                    ],
+                                  child: const Icon(
+                                    Icons.directions_rounded,
+                                    size: 18,
+                                    color: _violet,
                                   ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(0, 12, 12, 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => _openMapsForBranch(branch),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.luxuryRedGradient.colors.first
-                              .withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Icon(
-                          Icons.directions,
-                          color: AppColors.luxuryDeepRed,
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => _onBranchTap(branch),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          gradient: AppColors.cardGradient,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          Icons.book_online,
-                          color: Colors.white,
-                          size: 20,
-                        ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ],
               ),
             ),
+            if (distance != null)
+              PositionedDirectional(
+                top: -8,
+                end: 14,
+                child: _DistanceBubble(distance: distance),
+              ),
+            if (isNearest)
+              PositionedDirectional(
+                top: -12,
+                start: -6,
+                child: _NearestSticker(),
+              ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildBranchImage(BranchEntity branch) {
+    final img =
+        branch.coverImage ??
+        (branch.images?.isNotEmpty == true ? branch.images!.first : null);
+    final placeholder = Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            _violet.withValues(alpha: 0.25),
+            _ember.first.withValues(alpha: 0.25),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: const Center(
+        child: Icon(Iconsax.building_4, size: 40, color: Colors.white),
+      ),
+    );
+    if (img == null || img.isEmpty) return placeholder;
+
+    return CachedNetworkImage(
+      imageUrl: resolveFileUrl(img),
+      fit: BoxFit.cover,
+      placeholder: (_, _) => placeholder,
+      errorWidget: (_, _, _) => placeholder,
     );
   }
 
@@ -607,51 +592,6 @@ class _NearbyBranchesSectionState extends State<NearbyBranchesSection>
     return false;
   }
 
-  Widget _buildBranchThumb(BranchEntity branch) {
-    final img =
-        branch.coverImage ??
-        (branch.images?.isNotEmpty == true ? branch.images!.first : null);
-    if (img == null || img.isEmpty) {
-      return Container(
-        width: 80,
-        height: 80,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          gradient: LinearGradient(
-            colors: [
-              Theme.of(context).primaryColor.withOpacity(0.1),
-              Theme.of(context).primaryColor.withOpacity(0.05),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: Center(
-          child: Icon(
-            Icons.location_on,
-            size: 30,
-            color: Theme.of(context).primaryColor.withOpacity(0.7),
-          ),
-        ),
-      );
-    }
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: CachedNetworkImage(
-        imageUrl: resolveFileUrl(img),
-        width: 80,
-        height: 80,
-        fit: BoxFit.cover,
-        errorWidget: (c, url, e) => Container(
-          width: 80,
-          height: 80,
-          color: Colors.grey.shade200,
-          child: const Icon(Icons.broken_image, size: 28, color: Colors.grey),
-        ),
-      ),
-    );
-  }
 
   void _onBranchTap(BranchEntity branch) {
     Navigator.of(
@@ -673,6 +613,219 @@ class _NearbyBranchesSectionState extends State<NearbyBranchesSection>
           branches: widget.branches,
           focusBranchId: branch.id,
         ),
+      ),
+    );
+  }
+}
+
+/// Header badge: a location pin with sonar rings that pulse while locating.
+class _RadarBadge extends StatelessWidget {
+  const _RadarBadge({required this.scanning});
+
+  final bool scanning;
+
+  @override
+  Widget build(BuildContext context) {
+    final badge = Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        color: _violet,
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(22),
+          topRight: Radius.circular(14),
+          bottomLeft: Radius.circular(14),
+          bottomRight: Radius.circular(22),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: _violet.withValues(alpha: 0.4),
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: const Icon(Iconsax.location, color: Colors.white, size: 22)
+          .animate(onPlay: (c) => c.repeat())
+          .moveY(begin: 0, end: -4, duration: 450.ms, curve: Curves.easeOut)
+          .then()
+          .moveY(begin: 0, end: 4, duration: 450.ms, curve: Curves.bounceOut)
+          .then(delay: 1200.ms),
+    );
+
+    return SizedBox(
+      width: 46,
+      height: 46,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.center,
+        children: [
+          if (scanning)
+            for (final delay in [0, 600])
+              Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: _violet, width: 2),
+                    ),
+                  )
+                  .animate(onPlay: (c) => c.repeat())
+                  .scaleXY(begin: 1, end: 2, delay: delay.ms, duration: 1200.ms)
+                  .fadeOut(delay: delay.ms, duration: 1200.ms),
+          badge,
+        ],
+      ),
+    );
+  }
+}
+
+class _DistanceBubble extends StatelessWidget {
+  const _DistanceBubble({required this.distance});
+
+  final double distance;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: _ember.first, width: 2),
+            boxShadow: [
+              BoxShadow(
+                color: _ember.first.withValues(alpha: 0.35),
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.near_me_rounded, size: 13, color: _ember.last),
+              const SizedBox(width: 4),
+              Text(
+                '${distance.toStringAsFixed(1)} ${'km'.tr()}',
+                style: TextStyle(
+                  color: _ember.last,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+        )
+        .animate()
+        .scaleXY(
+          begin: 0,
+          end: 1,
+          delay: 400.ms,
+          duration: 700.ms,
+          curve: Curves.elasticOut,
+        );
+  }
+}
+
+class _NearestSticker extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+          angle: -0.18,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFC23D),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white, width: 2.5),
+              boxShadow: const [
+                BoxShadow(color: Color(0x40000000), offset: Offset(0, 3)),
+              ],
+            ),
+            child: Text(
+              '🏆 ${'closest_to_you'.tr()}',
+              style: const TextStyle(
+                color: Color(0xFF3A1A00),
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        )
+        .animate(onPlay: (c) => c.repeat(reverse: true))
+        .rotate(begin: -0.02, end: 0.02, duration: 900.ms);
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.active});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? const Color(0xFF00B894) : const Color(0xFFFFA000);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              )
+              .animate(onPlay: (c) => c.repeat(reverse: true))
+              .fade(begin: 0.3, end: 1, duration: 800.ms),
+          const SizedBox(width: 5),
+          Text(
+            active ? 'active'.tr() : 'inactive'.tr(),
+            style: TextStyle(
+              color: color,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Squishes down while pressed.
+class _Pressable extends StatefulWidget {
+  const _Pressable({required this.child, required this.onTap});
+
+  final Widget child;
+  final VoidCallback onTap;
+
+  @override
+  State<_Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<_Pressable> {
+  bool _pressed = false;
+
+  void _set(bool v) {
+    if (_pressed != v) setState(() => _pressed = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => _set(true),
+      onTapUp: (_) => _set(false),
+      onTapCancel: () => _set(false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _pressed ? 0.95 : 1,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutBack,
+        child: widget.child,
       ),
     );
   }

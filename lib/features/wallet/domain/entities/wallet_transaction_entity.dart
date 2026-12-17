@@ -1,14 +1,8 @@
 import 'package:equatable/equatable.dart';
 
-enum WalletTransactionType {
-  deposit,
-  withdrawal,
-}
+enum WalletTransactionType { deposit, withdrawal }
 
-enum WalletTransactionStatus {
-  success,
-  failed,
-}
+enum WalletTransactionStatus { success, failed }
 
 class WalletTransactionEntity extends Equatable {
   final String id;
@@ -39,16 +33,16 @@ class WalletTransactionEntity extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        walletId,
-        userId,
-        type,
-        amount,
-        method,
-        status,
-        reference,
-        relatedBookingId,
-        failureReason,
-        createdAt,
-      ];
+    id,
+    walletId,
+    userId,
+    type,
+    amount,
+    method,
+    status,
+    reference,
+    relatedBookingId,
+    failureReason,
+    createdAt,
+  ];
 }

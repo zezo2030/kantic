@@ -7,9 +7,7 @@ class RechargeWalletUseCase {
 
   RechargeWalletUseCase(this.repository);
 
-  Future<Either<Failure, WalletRechargeResult>> call({
-    required double amount,
-  }) {
+  Future<Either<Failure, WalletRechargeResult>> call({required double amount}) {
     return repository.rechargeWallet(amount: amount);
   }
 

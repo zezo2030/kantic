@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/school_trip_request_entity.dart';
@@ -63,7 +64,7 @@ class TripRequestDetailsCubit extends Cubit<TripRequestDetailsState> {
       emit(
         state.copyWith(
           isSubmitting: false,
-          successMessage: 'تم إلغاء الطلب بنجاح',
+          successMessage: 'request_cancelled_success'.tr(),
         ),
       );
     } catch (e) {

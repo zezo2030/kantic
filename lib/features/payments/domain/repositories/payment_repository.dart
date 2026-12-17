@@ -9,8 +9,10 @@ abstract class PaymentRepository {
     String? subscriptionPlanId,
     String? offerBookingId,
     String? offerProductId,
+    String? giftOrderId,
     bool? acceptedTerms,
     Map<String, dynamic>? eventRequestPayload,
+    Map<String, dynamic>? tripRequestPayload,
     required String method,
   });
 
@@ -20,7 +22,9 @@ abstract class PaymentRepository {
     String? tripRequestId,
     String? subscriptionPurchaseId,
     String? offerBookingId,
+    String? giftOrderId,
     required String paymentId,
     String? chargeId,
+    String? provider,
   });
 }

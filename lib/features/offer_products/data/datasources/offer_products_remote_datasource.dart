@@ -6,13 +6,17 @@ abstract class OfferProductsRemoteDataSource {
   Future<Map<String, dynamic>> fetchByBranch(String branchId);
   Future<Map<String, dynamic>> quote({
     required String offerProductId,
+    int quantity = 1,
     List<Map<String, dynamic>>? addOns,
+    String? couponCode,
   });
   Future<Map<String, dynamic>> createBooking({
     required String offerProductId,
+    int quantity = 1,
     List<Map<String, dynamic>>? addOns,
     String? contactPhone,
     required bool acceptedTerms,
+    String? couponCode,
   });
   Future<Map<String, dynamic>> fetchMyBookings({int page = 1, int limit = 10});
   Future<Map<String, dynamic>> fetchBookingDetails(String id);
@@ -36,13 +40,18 @@ class OfferProductsRemoteDataSourceImpl
   @override
   Future<Map<String, dynamic>> quote({
     required String offerProductId,
+    int quantity = 1,
     List<Map<String, dynamic>>? addOns,
+    String? couponCode,
   }) async {
     final res = await dio.post(
       '${ApiConstants.baseUrl}${ApiConstants.offerQuoteEndpoint}',
       data: {
         'offerProductId': offerProductId,
+        'quantity': quantity,
         if (addOns != null && addOns.isNotEmpty) 'addOns': addOns,
+        if (couponCode != null && couponCode.isNotEmpty)
+          'couponCode': couponCode,
       },
     );
     return unwrapData(res.data);
@@ -51,18 +60,23 @@ class OfferProductsRemoteDataSourceImpl
   @override
   Future<Map<String, dynamic>> createBooking({
     required String offerProductId,
+    int quantity = 1,
     List<Map<String, dynamic>>? addOns,
     String? contactPhone,
     required bool acceptedTerms,
+    String? couponCode,
   }) async {
     final res = await dio.post(
       '${ApiConstants.baseUrl}${ApiConstants.offerBookingsEndpoint}',
       data: {
         'offerProductId': offerProductId,
+        'quantity': quantity,
         'acceptedTerms': acceptedTerms,
         if (addOns != null && addOns.isNotEmpty) 'addOns': addOns,
         if (contactPhone != null && contactPhone.isNotEmpty)
           'contactPhone': contactPhone,
+        if (couponCode != null && couponCode.isNotEmpty)
+          'couponCode': couponCode,
       },
     );
     return unwrapData(res.data);

@@ -21,6 +21,7 @@ class CreateEventRequestUseCase {
     required bool acceptedTerms,
     required String paymentOption,
     String? paymentMethod,
+    String? couponCode,
   }) async {
     return await repository.createRequest(
       type: type,
@@ -36,6 +37,7 @@ class CreateEventRequestUseCase {
       acceptedTerms: acceptedTerms,
       paymentOption: paymentOption,
       paymentMethod: paymentMethod,
+      couponCode: couponCode,
     );
   }
 }

@@ -188,6 +188,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
       final normalized = _normalizeAuthPayload(json);
       return AuthResponseModel.fromJson(normalized);
+    } on DioException {
+      // Re-throw so the repository can map it (e.g. 409 = phone already exists)
+      rethrow;
     } catch (e) {
       throw Exception('Register failed: ${e.toString()}');
     }
@@ -233,6 +236,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
       final normalized = _normalizeAuthPayload(json);
       return AuthResponseModel.fromJson(normalized);
+    } on DioException {
+      // Let the repository map it to a readable failure (e.g. wrong OTP).
+      rethrow;
     } catch (e) {
       throw Exception('Verify OTP failed: ${e.toString()}');
     }
@@ -253,6 +259,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       );
 
       return response.data['success'] == true;
+    } on DioException {
+      // Re-throw so the repository can map it (e.g. 409 = phone already exists)
+      rethrow;
     } catch (e) {
       throw Exception('Register send OTP failed: ${e.toString()}');
     }
@@ -277,6 +286,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           : <String, dynamic>{};
 
       return json;
+    } on DioException {
+      // Let the repository map it to a readable failure (e.g. wrong OTP).
+      rethrow;
     } catch (e) {
       throw Exception('Register verify OTP failed: ${e.toString()}');
     }
@@ -309,6 +321,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
       final normalized = _normalizeAuthPayload(json);
       return AuthResponseModel.fromJson(normalized);
+    } on DioException {
+      // Re-throw so the repository can map it (e.g. 409 = phone already exists)
+      rethrow;
     } catch (e) {
       throw Exception('Complete registration failed: ${e.toString()}');
     }
@@ -326,6 +341,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           : <String, dynamic>{};
       final normalizedUser = _normalizeUserPayload(json);
       return UserModel.fromJson(normalizedUser);
+    } on DioException {
+      // Let the repository map it to a readable failure (e.g. wrong OTP).
+      rethrow;
     } catch (e) {
       throw Exception('Get profile failed: ${e.toString()}');
     }
@@ -348,6 +366,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
       final normalized = _normalizeAuthPayload(json);
       return AuthResponseModel.fromJson(normalized);
+    } on DioException {
+      // Let the repository map it to a readable failure (e.g. wrong OTP).
+      rethrow;
     } catch (e) {
       throw Exception('Refresh token failed: ${e.toString()}');
     }
@@ -378,6 +399,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
       final normalizedUser = _normalizeUserPayload(json);
       return UserModel.fromJson(normalizedUser);
+    } on DioException {
+      // Let the repository map it to a readable failure (e.g. wrong OTP).
+      rethrow;
     } catch (e) {
       throw Exception('Update profile failed: ${e.toString()}');
     }
@@ -397,6 +421,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       );
 
       return response.statusCode == 200;
+    } on DioException {
+      // Let the repository map it to a readable failure (e.g. wrong OTP).
+      rethrow;
     } catch (e) {
       throw Exception('Update language failed: ${e.toString()}');
     }

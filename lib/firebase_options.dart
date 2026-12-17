@@ -60,11 +60,13 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBXBuZDBbovcKdJiTax0_-n_4QNK48u7Eo',
+    // TODO(fx-notif): replace with the appId Firebase gives the iOS app
+    // registered as com.looppr.kinetic (after uploading the APNs .p8 key).
     appId: '1:142496500450:ios:68202ccdc215aa9831ecbb',
     messagingSenderId: '142496500450',
     projectId: 'events-f1ff2',
     storageBucket: 'events-f1ff2.firebasestorage.app',
-    iosBundleId: 'com.example.userApp',
+    iosBundleId: 'com.looppr.kinetic',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(

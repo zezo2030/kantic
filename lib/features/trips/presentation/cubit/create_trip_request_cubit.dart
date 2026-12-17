@@ -1,8 +1,11 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../domain/entities/create_trip_request_input.dart';
 import '../../domain/entities/trip_addon_entity.dart';
 import '../../domain/usecases/create_trip_request_usecase.dart';
+import '../../../payments/di/payments_injection.dart' as payments_di;
+import '../../../payments/domain/usecases/create_payment_intent_usecase.dart';
 import 'create_trip_request_state.dart';
 
 class CreateTripRequestCubit extends Cubit<CreateTripRequestState> {
@@ -22,6 +25,7 @@ class CreateTripRequestCubit extends Cubit<CreateTripRequestState> {
   String? paymentMethod;
   /// `full` or `deposit` — required by API.
   String paymentOption = 'full';
+  String? couponCode;
   final List<TripAddOnEntity> _addOns = [];
 
   int minimumStudentsForCreate = 35;
@@ -120,7 +124,7 @@ class CreateTripRequestCubit extends Cubit<CreateTripRequestState> {
       emit(
         state.copyWith(
           errorMessage:
-              'يرجى إكمال اسم المدرسة واختيار الفرع والموعد، والتأكد من تحميل إعدادات الرحلة.',
+              'trip_err_incomplete_form'.tr(),
         ),
       );
       return;
@@ -140,11 +144,80 @@ class CreateTripRequestCubit extends Cubit<CreateTripRequestState> {
         addOns: _addOns,
         paymentMethod: paymentMethod,
         paymentOption: paymentOption,
+        couponCode: couponCode,
       );
 
       final requestId = await createTripRequestUseCase(input);
 
       emit(state.copyWith(isSubmitting: false, requestId: requestId));
+    } catch (e) {
+      emit(state.copyWith(isSubmitting: false, errorMessage: e.toString()));
+    }
+  }
+
+  Future<void> initiatePayFirstRequest() async {
+    if (!isValidBasicInfo) {
+      emit(
+        state.copyWith(
+          errorMessage:
+              'trip_err_incomplete_form'.tr(),
+        ),
+      );
+      return;
+    }
+
+    // A fresh state, not copyWith: copyWith keeps the previous attempt's
+    // paymentId/method, and the wizard reopened that payment page at once.
+    emit(
+      CreateTripRequestState(isSubmitting: true, requestId: state.requestId),
+    );
+
+    try {
+      payments_di.initPayments();
+      final createIntent = payments_di.sl<CreatePaymentIntentUseCase>();
+
+      final d = _selectedDate;
+      final dateStr =
+          '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+      final tripPayload = <String, dynamic>{
+        'branchId': selectedBranchId,
+        'schoolName': schoolName,
+        'studentsCount': studentsCount,
+        'preferredDate': dateStr,
+        'preferredTime': preferredTime,
+        'durationHours': durationHours,
+        'specialRequirements': specialRequirements,
+        'paymentOption': paymentOption,
+        if (couponCode != null && couponCode!.trim().isNotEmpty)
+          'couponCode': couponCode!.trim(),
+        'addOns':
+            _addOns
+                .map(
+                  (a) => {
+                    'id': a.id,
+                    'name': a.name,
+                    'price': a.price,
+                    'quantity': a.quantity,
+                  },
+                )
+                .toList(),
+      };
+
+      final intent = await createIntent(
+        tripRequestPayload: tripPayload,
+        method: paymentMethod ?? 'credit_card',
+      );
+
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          paymentId: intent.paymentId,
+          paymentAmount: intent.amount ?? 0.0,
+          paymentMethod: paymentMethod ?? 'credit_card',
+          tripPayload: tripPayload,
+        ),
+      );
     } catch (e) {
       emit(state.copyWith(isSubmitting: false, errorMessage: e.toString()));
     }

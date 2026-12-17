@@ -13,7 +13,8 @@ class OrganizingBranchCarousel extends StatefulWidget {
   const OrganizingBranchCarousel({super.key, required this.organizingBranches});
 
   @override
-  State<OrganizingBranchCarousel> createState() => _OrganizingBranchCarouselState();
+  State<OrganizingBranchCarousel> createState() =>
+      _OrganizingBranchCarouselState();
 }
 
 class _OrganizingBranchCarouselState extends State<OrganizingBranchCarousel> {
@@ -104,9 +105,7 @@ class _OrganizingBranchCarouselState extends State<OrganizingBranchCarousel> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(
-          SnackBar(content: Text('unable_to_open_video'.tr())),
-        );
+        ).showSnackBar(SnackBar(content: Text('unable_to_open_video'.tr())));
       }
     }
   }
@@ -178,7 +177,10 @@ class _OrganizingBranchItem extends StatelessWidget {
   final OrganizingBranchEntity organizingBranch;
   final VoidCallback? onVideoTap;
 
-  const _OrganizingBranchItem({required this.organizingBranch, this.onVideoTap});
+  const _OrganizingBranchItem({
+    required this.organizingBranch,
+    this.onVideoTap,
+  });
 
   bool _isCloudinaryVideo(String? url) {
     if (url == null || url.isEmpty) return false;
@@ -281,58 +283,60 @@ class _OrganizingBranchItem extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
-          child: Stack(
-            children: [
-              if (imageUrl != null && imageUrl.isNotEmpty)
-                CachedNetworkImage(
-                  imageUrl: imageUrl,
-                  cacheKey: imageUrl,
-                  width: double.infinity,
-                  height: double.infinity,
-                  fit: BoxFit.cover,
-                  maxWidthDiskCache: 1000,
-                  maxHeightDiskCache: 1000,
-                  placeholder: (context, url) => Container(
-                    color: Colors.grey[300],
-                    child: const Center(child: CircularProgressIndicator()),
-                  ),
-                  errorWidget: (context, url, error) {
-                    return Container(
-                      color: Colors.grey[300],
-                      child: const Icon(
-                        Icons.image_not_supported,
-                        color: Colors.grey,
-                        size: 50,
+          child: Container(
+            color: Colors.grey[200],
+            child: Stack(
+              children: [
+                if (imageUrl != null && imageUrl.isNotEmpty)
+                  Positioned.fill(
+                    child: CachedNetworkImage(
+                      imageUrl: imageUrl,
+                      cacheKey: imageUrl,
+                      fit: BoxFit.cover,
+                      maxWidthDiskCache: 1000,
+                      maxHeightDiskCache: 1000,
+                      placeholder: (context, url) => Container(
+                        color: Colors.grey[300],
+                        child: const Center(child: CircularProgressIndicator()),
                       ),
-                    );
-                  },
-                )
-              else
-                Container(
-                  color: Colors.grey[300],
-                  child: const Icon(
-                    Icons.image_not_supported,
-                    color: Colors.grey,
-                    size: 50,
-                  ),
-                ),
-              // Video play button overlay
-              if (isVideo)
-                Container(
-                  color: Colors.black.withValues(alpha: 0.2),
-                  child: const Center(
-                    child: Icon(
-                      Icons.play_circle_filled,
-                      color: Colors.white,
-                      size: 64,
+                      errorWidget: (context, url, error) {
+                        return Container(
+                          color: Colors.grey[300],
+                          child: const Icon(
+                            Icons.image_not_supported,
+                            color: Colors.grey,
+                            size: 50,
+                          ),
+                        );
+                      },
+                    ),
+                  )
+                else
+                  Container(
+                    color: Colors.grey[300],
+                    child: const Icon(
+                      Icons.image_not_supported,
+                      color: Colors.grey,
+                      size: 50,
                     ),
                   ),
-                ),
-            ],
+                // Video play button overlay
+                if (isVideo)
+                  Container(
+                    color: Colors.black.withValues(alpha: 0.2),
+                    child: const Center(
+                      child: Icon(
+                        Icons.play_circle_filled,
+                        color: Colors.white,
+                        size: 64,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 }
-

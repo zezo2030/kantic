@@ -10,10 +10,14 @@ class SubscriptionPurchaseEntity extends Equatable {
   final double? remainingHours;
   final double? dailyHoursLimit;
   final DateTime startedAt;
-  final DateTime endsAt;
+
+  /// Null for a grant that never expires (how the API stores admin grants).
+  final DateTime? endsAt;
   final String status;
   final String paymentStatus;
   final String? qrData;
+  final String? holderName;
+  final String? holderImageUrl;
 
   const SubscriptionPurchaseEntity({
     required this.id,
@@ -29,11 +33,29 @@ class SubscriptionPurchaseEntity extends Equatable {
     required this.status,
     required this.paymentStatus,
     this.qrData,
+    this.holderName,
+    this.holderImageUrl,
   });
 
+  bool get isExpired => endsAt != null && !endsAt!.isAfter(DateTime.now());
+
+  /// Paid and waiting behind the holder's active one; has no dates until it starts.
+  bool get isScheduled => status.toLowerCase() == 'scheduled';
+
+  /// Whole days left, counting a partial last day; null when it never expires.
+  int? get daysLeft {
+    final end = endsAt;
+    if (end == null) return null;
+    final left = end.difference(DateTime.now());
+    return left.isNegative
+        ? 0
+        : (left.inMinutes / Duration.minutesPerDay).ceil();
+  }
+
   String get planTitle =>
-      (planSnapshot['title'] ?? planSnapshot['planTitle'] ?? '')
-          .toString();
+      (planSnapshot['title'] ?? planSnapshot['planTitle'] ?? '').toString();
+
+  String? get planImageUrl => planSnapshot['imageUrl']?.toString();
 
   @override
   List<Object?> get props => [id, status, paymentStatus];

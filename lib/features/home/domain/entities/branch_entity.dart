@@ -5,14 +5,15 @@ class BranchEntity extends Equatable {
   final String nameAr;
   final String nameEn;
   final String location;
-  final int capacity;
   final String status; // 'active', 'inactive', 'maintenance'
   final String? descriptionAr;
   final String? descriptionEn;
   final String? contactPhone;
+  final String? whatsappPhone;
   final Map<String, dynamic>? workingHours;
   final List<String>? amenities;
   final String? videoUrl;
+  final String? videoCoverUrl;
   final String? coverImage;
   final List<String>? images;
   final double? latitude;
@@ -27,6 +28,8 @@ class BranchEntity extends Equatable {
   final List<String>? hallImages;
   final String? hallVideoUrl;
   final String? hallStatus; // 'available', 'maintenance', 'reserved'
+  final bool hasEventBookings;
+  final bool hasSchoolTrips;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -35,14 +38,15 @@ class BranchEntity extends Equatable {
     required this.nameAr,
     required this.nameEn,
     required this.location,
-    required this.capacity,
     required this.status,
     this.descriptionAr,
     this.descriptionEn,
     this.contactPhone,
+    this.whatsappPhone,
     this.workingHours,
     this.amenities,
     this.videoUrl,
+    this.videoCoverUrl,
     this.coverImage,
     this.images,
     this.latitude,
@@ -56,6 +60,8 @@ class BranchEntity extends Equatable {
     this.hallImages,
     this.hallVideoUrl,
     this.hallStatus,
+    this.hasEventBookings = true,
+    this.hasSchoolTrips = true,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -66,14 +72,15 @@ class BranchEntity extends Equatable {
     nameAr,
     nameEn,
     location,
-    capacity,
     status,
     descriptionAr,
     descriptionEn,
     contactPhone,
+    whatsappPhone,
     workingHours,
     amenities,
     videoUrl,
+    videoCoverUrl,
     coverImage,
     images,
     latitude,
@@ -87,6 +94,8 @@ class BranchEntity extends Equatable {
     hallImages,
     hallVideoUrl,
     hallStatus,
+    hasEventBookings,
+    hasSchoolTrips,
     createdAt,
     updatedAt,
   ];

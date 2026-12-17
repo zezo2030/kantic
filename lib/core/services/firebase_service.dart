@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../firebase_options.dart';
@@ -82,20 +84,23 @@ Future<void> firebaseBackgroundMessageHandler(RemoteMessage message) async {
         notificationDetails,
         payload: message.data.toString(),
       );
-
     }
-  } catch (e) {
-  }
+  } catch (e) {}
 }
 
 class FirebaseService {
   FirebaseService._();
   static final FirebaseService instance = FirebaseService._();
 
+  /// Opens the screen a tapped foreground notification points to (its push
+  /// `data`). Set by FirebaseMessagingService, which owns the routing.
+  static void Function(Map<String, dynamic> data)? onNotificationTap;
+
   FirebaseMessaging? _messaging;
   FlutterLocalNotificationsPlugin? _localNotifications;
   String? _fcmToken;
   bool _initialized = false;
+  StreamSubscription<String>? _tokenRefreshSub;
 
   /// Initialize Firebase
   Future<void> initialize() async {
@@ -112,11 +117,14 @@ class FirebaseService {
       // Initialize local notifications
       await _initializeLocalNotifications();
 
-      // Request permissions asynchronously
-      _requestPermissions();
-
-      // Get FCM token asynchronously
-      _getFCMToken();
+      // iOS has no APNs token (so no FCM token) until permission is settled.
+      unawaited(
+        _requestPermissions()
+            .catchError(
+              (Object e) => debugPrint("FCM: permission request failed: $e"),
+            )
+            .then((_) => _getFCMToken()),
+      );
 
       // Setup message handlers
       _setupMessageHandlers();
@@ -151,7 +159,14 @@ class FirebaseService {
     await _localNotifications!.initialize(
       initSettings,
       onDidReceiveNotificationResponse: (NotificationResponse response) {
-        // Handle notification tap if needed
+        final payload = response.payload;
+        if (payload == null || payload.isEmpty) return;
+        try {
+          final data = jsonDecode(payload);
+          if (data is Map) {
+            onNotificationTap?.call(data.cast<String, dynamic>());
+          }
+        } catch (_) {}
       },
     );
 
@@ -171,7 +186,6 @@ class FirebaseService {
           >()
           ?.createNotificationChannel(androidChannel);
     }
-
   }
 
   /// Request notification permissions
@@ -183,7 +197,6 @@ class FirebaseService {
         sound: true,
         provisional: false,
       );
-
     } else if (Platform.isAndroid) {
       // Android 13+ (API 33+) requires runtime permission for POST_NOTIFICATIONS
       // On Android 12 and below, this will return granted automatically
@@ -195,12 +208,10 @@ class FirebaseService {
 
           if (result.isGranted) {
           } else if (result.isPermanentlyDenied) {
-          } else {
-          }
+          } else {}
         } else if (status.isGranted) {
         } else if (status.isPermanentlyDenied) {
-        } else if (status.isLimited) {
-        }
+        } else if (status.isLimited) {}
       } catch (e) {
         // Continue anyway - some Android versions handle permissions differently
       }
@@ -209,22 +220,36 @@ class FirebaseService {
 
   /// Get FCM token
   Future<String?> _getFCMToken() async {
+    _tokenRefreshSub ??= _messaging!.onTokenRefresh.listen((newToken) {
+      _fcmToken = newToken;
+      _registerTokenWithBackend(newToken);
+    });
     try {
+      if (Platform.isIOS && await _waitForApnsToken() == null) {
+        debugPrint(
+          'FCM: no APNs token on iOS (permission denied or push not configured)',
+        );
+        return null;
+      }
       _fcmToken = await _messaging!.getToken();
-
-      // Register token with backend
+      if (_fcmToken == null) return null;
       await _registerTokenWithBackend(_fcmToken!);
-
-      // Listen for token refresh
-      _messaging!.onTokenRefresh.listen((newToken) {
-        _fcmToken = newToken;
-        _registerTokenWithBackend(newToken);
-      });
-
       return _fcmToken;
     } catch (e) {
+      debugPrint('FCM: getToken failed: $e');
       return null;
     }
+  }
+
+  /// APNs hands the token over asynchronously after launch; getToken() throws
+  /// apns-token-not-set until it arrives.
+  Future<String?> _waitForApnsToken() async {
+    for (var i = 0; i < 10; i++) {
+      final apns = await _messaging!.getAPNSToken();
+      if (apns != null) return apns;
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
+    return null;
   }
 
   /// Register FCM token with backend
@@ -251,8 +276,8 @@ class FirebaseService {
           'platform': platform,
         },
       );
-
     } catch (e) {
+      debugPrint('FCM: register-device failed: $e');
     }
   }
 
@@ -270,7 +295,6 @@ class FirebaseService {
   void _setupMessageHandlers() {
     // Foreground messages
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
-
       // Handle notification here (show local notification, update UI, etc.)
       await _handleNotification(message);
     });
@@ -290,7 +314,6 @@ class FirebaseService {
 
   /// Handle notification
   Future<void> _handleNotification(RemoteMessage message) async {
-
     // Show local notification when app is in foreground
     final notification = message.notification;
     if (notification != null && _localNotifications != null) {
@@ -326,8 +349,7 @@ class FirebaseService {
           notificationDetails,
           payload: jsonEncode(message.data),
         );
-      } catch (e) {
-      }
+      } catch (e) {}
     }
   }
 
@@ -350,23 +372,20 @@ class FirebaseService {
         '${ApiConstants.baseUrl}/notifications/unregister-device',
         data: {'token': _fcmToken},
       );
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 
   /// Subscribe to topic
   Future<void> subscribeToTopic(String topic) async {
     try {
       await _messaging!.subscribeToTopic(topic);
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 
   /// Unsubscribe from topic
   Future<void> unsubscribeFromTopic(String topic) async {
     try {
       await _messaging!.unsubscribeFromTopic(topic);
-    } catch (e) {
-    }
+    } catch (e) {}
   }
 }

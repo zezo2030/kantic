@@ -16,6 +16,7 @@ class HomeResponseModel {
   final List<BranchModel> featuredBranches;
   final List<ActivityModel> activities;
   final List<OrganizingBranchModel> organizingBranches;
+  final String? organizingBranchesWhatsappPhone;
   final IntroVideoModel? introVideo;
 
   const HomeResponseModel({
@@ -24,6 +25,7 @@ class HomeResponseModel {
     required this.featuredBranches,
     required this.activities,
     required this.organizingBranches,
+    this.organizingBranchesWhatsappPhone,
     this.introVideo,
   });
 
@@ -39,6 +41,7 @@ class HomeResponseModel {
       featuredBranches: entity.featuredBranches.map((e) => BranchModel.fromEntity(e)).toList(),
       activities: entity.activities.map((e) => ActivityModel.fromEntity(e)).toList(),
       organizingBranches: entity.organizingBranches.map((e) => OrganizingBranchModel.fromEntity(e)).toList(),
+      organizingBranchesWhatsappPhone: entity.organizingBranchesWhatsappPhone,
       introVideo: entity.introVideo == null
           ? null
           : IntroVideoModel.fromEntity(entity.introVideo!),
@@ -52,6 +55,7 @@ class HomeResponseModel {
       featuredBranches: featuredBranches.map((e) => e.toEntity()).toList(),
       activities: activities.map((e) => e.toEntity()).toList(),
       organizingBranches: organizingBranches.map((e) => e.toEntity()).toList(),
+      organizingBranchesWhatsappPhone: organizingBranchesWhatsappPhone,
       introVideo: introVideo?.toEntity(),
     );
   }

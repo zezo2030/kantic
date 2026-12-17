@@ -23,6 +23,8 @@ HomeResponseModel _$HomeResponseModelFromJson(Map<String, dynamic> json) =>
       organizingBranches: (json['organizingBranches'] as List<dynamic>)
           .map((e) => OrganizingBranchModel.fromJson(e as Map<String, dynamic>))
           .toList(),
+      organizingBranchesWhatsappPhone:
+          json['organizingBranchesWhatsappPhone'] as String?,
       introVideo: json['introVideo'] == null
           ? null
           : IntroVideoModel.fromJson(
@@ -36,5 +38,7 @@ Map<String, dynamic> _$HomeResponseModelToJson(HomeResponseModel instance) =>
       'featuredBranches': instance.featuredBranches,
       'activities': instance.activities,
       'organizingBranches': instance.organizingBranches,
+      'organizingBranchesWhatsappPhone':
+          instance.organizingBranchesWhatsappPhone,
       'introVideo': instance.introVideo,
     };

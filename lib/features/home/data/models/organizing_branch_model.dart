@@ -10,6 +10,7 @@ class OrganizingBranchModel extends OrganizingBranchEntity {
     super.imageUrl,
     super.videoUrl,
     super.videoCoverUrl,
+    super.whatsappPhone,
     required super.isActive,
     required super.createdAt,
     required super.updatedAt,
@@ -21,6 +22,17 @@ class OrganizingBranchModel extends OrganizingBranchEntity {
       imageUrl: json['imageUrl']?.toString(),
       videoUrl: json['videoUrl']?.toString(),
       videoCoverUrl: json['videoCoverUrl']?.toString(),
+      whatsappPhone: _readString(
+        json,
+        const [
+          'whatsapp_phone',
+          'whatsappPhone',
+          'whatsapp_number',
+          'whatsappNumber',
+          'organizing_branch_whatsapp',
+          'organizingBranchWhatsapp',
+        ],
+      ),
       isActive: json['isActive'] == true,
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
@@ -33,12 +45,23 @@ class OrganizingBranchModel extends OrganizingBranchEntity {
 
   Map<String, dynamic> toJson() => _$OrganizingBranchModelToJson(this);
 
+  static String? _readString(Map<String, dynamic> json, List<String> keys) {
+    for (final key in keys) {
+      final value = json[key]?.toString().trim();
+      if (value != null && value.isNotEmpty) {
+        return value;
+      }
+    }
+    return null;
+  }
+
   factory OrganizingBranchModel.fromEntity(OrganizingBranchEntity entity) {
     return OrganizingBranchModel(
       id: entity.id,
       imageUrl: entity.imageUrl,
       videoUrl: entity.videoUrl,
       videoCoverUrl: entity.videoCoverUrl,
+      whatsappPhone: entity.whatsappPhone,
       isActive: entity.isActive,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
@@ -51,6 +74,7 @@ class OrganizingBranchModel extends OrganizingBranchEntity {
       imageUrl: imageUrl,
       videoUrl: videoUrl,
       videoCoverUrl: videoCoverUrl,
+      whatsappPhone: whatsappPhone,
       isActive: isActive,
       createdAt: createdAt,
       updatedAt: updatedAt,

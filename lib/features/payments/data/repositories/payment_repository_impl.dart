@@ -17,8 +17,10 @@ class PaymentRepositoryImpl implements PaymentRepository {
     String? subscriptionPlanId,
     String? offerBookingId,
     String? offerProductId,
+    String? giftOrderId,
     bool? acceptedTerms,
     Map<String, dynamic>? eventRequestPayload,
+    Map<String, dynamic>? tripRequestPayload,
     required String method,
   }) async {
     final normalizedBookingId =
@@ -50,6 +52,10 @@ class PaymentRepositoryImpl implements PaymentRepository {
         (offerProductId != null && offerProductId.trim().isNotEmpty)
         ? offerProductId.trim()
         : null;
+    final normalizedGiftOrder =
+        (giftOrderId != null && giftOrderId.trim().isNotEmpty)
+        ? giftOrderId.trim()
+        : null;
 
     if (normalizedBookingId == null &&
         normalizedEventRequestId == null &&
@@ -58,7 +64,9 @@ class PaymentRepositoryImpl implements PaymentRepository {
         normalizedSubPlan == null &&
         normalizedOfferBooking == null &&
         normalizedOfferProduct == null &&
-        eventRequestPayload == null) {
+        normalizedGiftOrder == null &&
+        eventRequestPayload == null &&
+        tripRequestPayload == null) {
       throw ArgumentError(
         'At least one payment context id is required',
       );
@@ -72,8 +80,10 @@ class PaymentRepositoryImpl implements PaymentRepository {
       subscriptionPlanId: normalizedSubPlan,
       offerBookingId: normalizedOfferBooking,
       offerProductId: normalizedOfferProduct,
+      giftOrderId: normalizedGiftOrder,
       acceptedTerms: acceptedTerms,
       eventRequestPayload: eventRequestPayload,
+      tripRequestPayload: tripRequestPayload,
       method: method,
     );
 
@@ -83,6 +93,9 @@ class PaymentRepositoryImpl implements PaymentRepository {
       chargeId: res.chargeId,
       method: method,
       redirectUrl: res.redirectUrl,
+      provider: res.provider,
+      flowType: res.flowType,
+      walletSessionData: res.walletSessionData,
       amount: res.amount,
     );
   }
@@ -94,8 +107,10 @@ class PaymentRepositoryImpl implements PaymentRepository {
     String? tripRequestId,
     String? subscriptionPurchaseId,
     String? offerBookingId,
+    String? giftOrderId,
     required String paymentId,
     String? chargeId,
+    String? provider,
   }) async {
     final normalizedBookingId =
         (bookingId != null && bookingId.trim().isNotEmpty)
@@ -118,6 +133,10 @@ class PaymentRepositoryImpl implements PaymentRepository {
         (offerBookingId != null && offerBookingId.trim().isNotEmpty)
         ? offerBookingId.trim()
         : null;
+    final normalizedGiftOrder =
+        (giftOrderId != null && giftOrderId.trim().isNotEmpty)
+        ? giftOrderId.trim()
+        : null;
     // For pay-first flows, we might not have a context ID until after confirmation.
     // The backend uses the payment context / deferred flow data.
     // So we only enforce that paymentId is present (checked by req constructor/types).
@@ -128,15 +147,32 @@ class PaymentRepositoryImpl implements PaymentRepository {
       tripRequestId: normalizedTripRequestId,
       subscriptionPurchaseId: normalizedSubPurchase,
       offerBookingId: normalizedOfferBooking,
+      giftOrderId: normalizedGiftOrder,
       paymentId: paymentId,
       chargeId: chargeId,
+      provider: provider,
     );
-    final res = await remote.confirmPayment(req);
-    return ConfirmPaymentResultEntity(
-      success: res.success,
-      transactionId: res.transactionId,
-      paidAt: res.paidAt,
-      eventRequestId: res.eventRequestId,
-    );
+    try {
+      final res = await remote.confirmPayment(req);
+      return ConfirmPaymentResultEntity(
+        success: res.success,
+        transactionId: res.transactionId,
+        paidAt: res.paidAt,
+        eventRequestId: res.eventRequestId,
+        tripRequestId: res.tripRequestId,
+        subscriptionPurchaseId: res.subscriptionPurchaseId,
+        offerBookingId: res.offerBookingId,
+        message: res.message,
+      );
+    } on PaymentConfirmException catch (e) {
+      // Reported as a failed result rather than rethrown: every caller already
+      // branches on `success` from inside an async payment callback, where a
+      // thrown exception went unhandled and the user saw nothing at all.
+      return ConfirmPaymentResultEntity(
+        success: false,
+        message: e.message,
+        outcomeUnknown: e.isOutcomeUnknown,
+      );
+    }
   }
 }

@@ -12,6 +12,7 @@ class CreateTripRequestModel {
   final List<TripAddOnModel>? addOns;
   final String? paymentMethod;
   final String paymentOption;
+  final String? couponCode;
 
   const CreateTripRequestModel({
     this.branchId,
@@ -24,6 +25,7 @@ class CreateTripRequestModel {
     this.addOns,
     this.paymentMethod,
     this.paymentOption = 'full',
+    this.couponCode,
   });
 
   factory CreateTripRequestModel.fromInput(CreateTripRequestInput input) {
@@ -39,6 +41,7 @@ class CreateTripRequestModel {
           input.addOns?.map((addon) => TripAddOnModel.fromEntity(addon)).toList(),
       paymentMethod: input.paymentMethod,
       paymentOption: input.paymentOption,
+      couponCode: input.couponCode,
     );
   }
 
@@ -56,6 +59,7 @@ class CreateTripRequestModel {
         'addOns': addOns!.map((addon) => addon.toJson()).toList(),
       if (paymentMethod != null) 'paymentMethod': paymentMethod,
       'paymentOption': paymentOption,
+      if (couponCode != null && couponCode!.isNotEmpty) 'couponCode': couponCode,
     };
   }
 }

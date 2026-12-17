@@ -44,6 +44,7 @@ class EventRequestRepositoryImpl implements EventRequestRepository {
     required bool acceptedTerms,
     required String paymentOption,
     String? paymentMethod,
+    String? couponCode,
   }) async {
     try {
       final dateStr =
@@ -62,6 +63,7 @@ class EventRequestRepositoryImpl implements EventRequestRepository {
         acceptedTerms: acceptedTerms,
         paymentOption: paymentOption,
         paymentMethod: paymentMethod,
+        couponCode: couponCode,
       );
 
       final eventRequestModel = await remoteDataSource.createRequest(request);

@@ -23,6 +23,7 @@ abstract class EventRequestRepository {
     required bool acceptedTerms,
     required String paymentOption,
     String? paymentMethod,
+    String? couponCode,
   });
 
   /// GET /events/config — pricing, terms, add-ons, slot availability.

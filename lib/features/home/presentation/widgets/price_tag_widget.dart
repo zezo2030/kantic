@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/welcome_offer.dart';
 
 class PriceTagWidget extends StatelessWidget {
   final double price;
@@ -142,6 +143,56 @@ class PriceDisplayWidget extends StatelessWidget {
           style: effectivePriceStyle,
         ),
       ],
+    );
+  }
+}
+
+/// Discount badge and old/new price when an auto-apply coupon (e.g. a
+/// welcome offer) covers this product; nothing otherwise.
+class DiscountedPriceRow extends StatelessWidget {
+  final String? branchId;
+  final String productType;
+  final String productId;
+  final double price;
+  final String currency;
+
+  const DiscountedPriceRow({
+    super.key,
+    required this.branchId,
+    required this.productType,
+    required this.productId,
+    required this.price,
+    required this.currency,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ApplicableCouponBuilder(
+      branchId: branchId,
+      productType: productType,
+      productId: productId,
+      amount: price,
+      builder: (context, coupon) {
+        final after = coupon?.finalAmount;
+        if (coupon == null || after == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              DiscountBadge(coupon: coupon),
+              PriceTagWidget(
+                price: after,
+                originalPrice: price,
+                showDiscount: true,
+                currency: currency,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

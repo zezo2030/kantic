@@ -1,7 +1,7 @@
 class ApiConstants {
   // Base URL - Choose the appropriate one based on your setup:
   // For production server:
-  static const String baseUrl = 'http://192.168.1.5:3000/api/v1';
+  // static const String baseUrl = 'http://192.168.1.5:3000/api/v1';
 
   // For Android emulator:
   // static const String baseUrl = 'http://10.0.2.2:3000/api/v1';
@@ -10,9 +10,16 @@ class ApiConstants {
   // static const String baseUrl = 'http://localhost:3000/api/v1';
 
   // For physical device on same network (replace with your computer's IP):
-  // static const String baseUrl = 'https://kinetic-app-sa.org/api/v1';
+  static const String baseUrl = 'https://kinetic-app-sa.org/api/v1';
+  static const String appBaseUrl = 'https://kinetic-app-sa.org';
+  static const String giftCustomSchemeBaseUrl = 'loopmsq://gift/claim';
 
   static void printEndpoints() {}
+
+  // App version / force-update check.
+  // Expected response (optionally wrapped in a `data` object):
+  //   { "minRequiredVersion": "2.1.0", "storeUrl": "https://...", "message": "" }
+  static const String appVersionEndpoint = '/app/version';
 
   // Authentication Endpoints
   static const String loginEndpoint = '/auth/login';
@@ -35,6 +42,10 @@ class ApiConstants {
   static const String updateProfileEndpoint = '/users/profile';
   static const String deleteAccountEndpoint = '/users/profile';
 
+  // Coupon Endpoints
+  static const String couponPreviewEndpoint = '/coupons/preview';
+  static const String couponApplicableEndpoint = '/coupons/applicable';
+
   // Wallet Endpoints
   static const String walletBalanceEndpoint = '/wallets/me';
   static const String walletTransactionsEndpoint = '/wallets/me/transactions';
@@ -43,6 +54,10 @@ class ApiConstants {
   // Loyalty Endpoints
   static const String loyaltyMeEndpoint = '/loyalty/me';
   static const String loyaltyRedeemTicketEndpoint = '/loyalty/redeem-ticket';
+
+  // Referrals Endpoints
+  static const String referralMeEndpoint = '/referrals/me';
+  static const String referralAttributeEndpoint = '/referrals/attribute';
 
   // Home Endpoints
   static const String homeEndpoint = '/home';
@@ -53,6 +68,8 @@ class ApiConstants {
   static String branchSubscriptionPlans(String branchId) =>
       '/branches/$branchId/subscription-plans';
   static const String subscriptionPurchasesEndpoint = '/subscription-purchases';
+  static const String subscriptionUploadHolderPhotoEndpoint =
+      '/subscription-purchases/upload-holder-photo';
   static const String subscriptionQuoteEndpoint =
       '/subscription-purchases/quote';
   static const String mySubscriptionsEndpoint = '/subscription-purchases/me';
@@ -69,8 +86,17 @@ class ApiConstants {
   static String offerBookingDetails(String id) => '/offer-bookings/$id';
   static String offerBookingTickets(String id) => '/offer-bookings/$id/tickets';
 
-  // Coupons (standalone preview)
-  static const String couponPreviewEndpoint = '/coupons/preview';
+  // Gift orders
+  static const String giftOrdersEndpoint = '/gift-orders';
+  static const String giftOrdersQuoteEndpoint = '/gift-orders/quote';
+  static const String mySentGiftsEndpoint = '/gift-orders/me/sent';
+  static const String myReceivedGiftsEndpoint = '/gift-orders/me/received';
+  static String giftOrderDetails(String id) => '/gift-orders/$id';
+  static const String giftResolveClaimEndpoint = '/gift-orders/claim/resolve';
+  static String giftOrderClaim(String id) => '/gift-orders/$id/claim';
+  static String giftOrderResendInvite(String id) =>
+      '/gift-orders/$id/resend-invite';
+  static String giftOrderCancel(String id) => '/gift-orders/$id/cancel';
 
   static String paymentDetails(String paymentId) => '/payments/$paymentId';
 
@@ -83,6 +109,11 @@ class ApiConstants {
 
   /// School trips public config (add-ons, time slots for date).
   static const String tripsConfigEndpoint = '/trips/config';
+
+  // Support Tickets Endpoints
+  static const String supportEndpoint = '/support';
+  static String supportById(String id) => '/support/$id';
+  static String supportReply(String id) => '/support/$id/reply';
 
   // Notifications Endpoints
   static const String notificationsEndpoint = '/notifications';
@@ -109,7 +140,7 @@ class ApiConstants {
 
   // Moyasar publishable key used by Flutter checkout UI.
   static const String moyasarPublishableKey =
-      'pk_test_YQE7QedoWj3Mw7xyfh44HaN1WWwRdioQoeer6foL';
+      'pk_live_MqWVTBDEFeYy2hDWKuizsB2DntZqBRgoWukAcoYz';
 
   // Apple Pay configuration for Moyasar checkout (iOS only).
   static const String moyasarApplePayMerchantId = String.fromEnvironment(
@@ -118,6 +149,16 @@ class ApiConstants {
   );
   static const String moyasarApplePayLabel = String.fromEnvironment(
     'MOYASAR_APPLE_PAY_LABEL',
+    defaultValue: 'Kantic',
+  );
+
+  static const String moyasarSamsungPayServiceId = String.fromEnvironment(
+    'MOYASAR_SAMSUNG_PAY_SERVICE_ID',
+    defaultValue: 'e701466e218644048236c7',
+  );
+
+  static const String moyasarSamsungPayMerchantName = String.fromEnvironment(
+    'MOYASAR_SAMSUNG_PAY_MERCHANT_NAME',
     defaultValue: 'Kantic',
   );
 }

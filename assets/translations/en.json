@@ -19,6 +19,7 @@
   "user_not_found": "User not found",
   "account_inactive": "Account is inactive",
   "phone_not_registered": "Phone number is not registered",
+  "phone_already_exists": "This phone number is already linked to another account. Please log in or use a different number.",
   "password": "Password",
   "confirm_password": "Confirm Password",
   "name": "Name",
@@ -62,6 +63,24 @@
   "balance": "Balance",
   "loyalty_points": "Loyalty Points",
   "loyalty_program": "Loyalty Program",
+  "referrals_title": "Referrals",
+  "referrals_menu_subtitle": "Invite friends and earn loyalty points",
+  "referrals_hero_title": "Invite friends and earn points",
+  "referrals_hero_subtitle": "Share your code with friends. When they enter it, you instantly earn loyalty points in your wallet.",
+  "referrals_your_code": "Your referral code",
+  "referrals_your_code_hint": "Share this code with your friends.",
+  "referrals_copy": "Copy",
+  "referrals_copied": "Code copied",
+  "referrals_share": "Share",
+  "referrals_share_message": "Try the Kantic app and use my referral code: {code}",
+  "referrals_have_code": "Have a referral code?",
+  "referrals_have_code_hint": "Enter your friend's code so they get their reward.",
+  "referrals_enter_code_placeholder": "Enter referral code",
+  "referrals_submit": "Confirm code",
+  "referrals_attribute_success": "Referral code applied. The code owner earned {points} points.",
+  "referrals_already_used_title": "Referral code used",
+  "referrals_already_used_desc": "You have already joined using a referral code.",
+  "referrals_retry": "Retry",
   "loyalty_program_subtitle": "Earn points and get rewards",
   "loyalty_history": "Loyalty History",
   "your_loyalty_points": "Your Loyalty Points",
@@ -326,6 +345,10 @@
   "apply_coupon": "Apply Coupon",
   "coupon_applied": "Coupon applied",
   "coupon_too_short": "Coupon code is too short",
+  "coupon_apply": "Apply",
+  "coupon_remove": "Remove",
+  "coupon_invalid": "Invalid or expired coupon",
+  "coupon_discount": "Coupon discount",
   "discount": "Discount",
   "add_ons": "Add-ons",
   "special_requests": "Special Requests",
@@ -382,6 +405,7 @@
   "show_other_days": "Show other days",
   "more_amenities": "More Amenities",
   "search_branches": "Search Branches",
+  "search_branch": "Search branch",
   "explore": "Explore",
   "happy_customers": "Happy Customers",
   "events_hosted": "Events Hosted",
@@ -406,9 +430,9 @@
   "new_offer_desc": "Special offer available now",
   "trip_approved": "Trip Approved",
   "trip_approved_desc": "Your school trip request has been approved",
-  "minutes_ago": "minutes ago",
-  "hours_ago": "hours ago",
-  "days_ago": "days ago",
+  "minutes_ago": "{n} minutes ago",
+  "hours_ago": "{n} hours ago",
+  "days_ago": "{n} days ago",
   "mark_all_read": "Mark All Read",
   "claim_offer": "Claim Offer",
   "limited_time_offer": "Limited Time Offer",
@@ -490,7 +514,10 @@
   "insufficient_balance": "Insufficient balance",
   "select_payment_method": "Select payment method",
   "credit_card": "Credit Card",
+  "samsung_pay": "Samsung Pay",
   "visa_mastercard": "Visa, Mastercard & Mada",
+  "samsung_pay_android_only": "Available on supported Samsung Android devices",
+  "samsung_pay_unavailable": "Samsung Pay is not available on this device",
   "debit_card": "Debit Card",
   "bank_transfer": "Bank Transfer",
   "pay_with_wallet": "Pay with Wallet",
@@ -578,6 +605,8 @@
   "copy": "Copy",
   "show_qr": "Show QR",
   "ticket": "Ticket",
+  "standard": "Standard",
+  "timed": "Timed",
   "copy_ticket_id": "Copy ticket ID",
   "copied": "Copied",
   "view_map": "View Map",
@@ -613,6 +642,7 @@
   "trip_date": "Trip Date",
   "trip_time": "Trip Time",
   "school_trips_title": "School Trips",
+  "school_trips": "School Trips",
   "filter_trips_by_date": "Filter by trip date",
   "private_events": "Private events",
   "no_trips_for_selected_date": "No trips on this date",
@@ -633,7 +663,7 @@
   "status_unknown": "Unknown",
   "all": "All",
   "no_trip_requests": "No trip requests yet",
-  "start_first_trip_request": "Start by creating your first school trip request",
+  "start_first_trip_request": "Request a school trip from any branch details page",
   "request_id": "Request ID",
   "trip_request_id": "Request ID: {}",
   "trip_participants_count": "Students: {} • Adults: {} • Total: {}",
@@ -713,13 +743,14 @@
   "payment_failed_title": "Payment Failed",
   "verifying_payment": "Verifying payment status...",
   "view_booking": "View Booking Details",
-  "view_event_request": "View Event Request",
+  "view_event_request": "View private events booking",
   "redirecting_in_seconds": "Redirecting to details in {} seconds...",
   "back_to_home": "Back to Home",
   "holder_name": "Holder Name",
   "validity": "Validity Period",
   "tap_to_view_qr": "Tap to view QR code",
   "valid": "Valid",
+  "in_use": "In use",
   "used": "Used",
   "expired": "Expired",
   "upload_participants_required": "Please upload the participants list before submitting for review",
@@ -734,8 +765,8 @@
   "processing_payment": "Processing payment...",
   "waiting_for_payment": "Waiting for payment...",
   "please_wait": "Please wait...",
-  "organizing_branches": "Organizing Branch",
-  "organizing_branches_title": "Organizing Branch",
+  "organizing_branches": "Organized Entertainment Company",
+  "organizing_branches_title": "Organized Entertainment Company",
   "person": "person",
   "no_branches_found": "No branches found",
   "top_rating": "Top Rated",
@@ -786,6 +817,8 @@
   "please_select_date_time": "Please select date and time",
   "event_slot_unavailable": "Unavailable",
   "event_max_persons_hint": "Maximum {} persons",
+  "event_extra_person_note": "Above {} persons, each extra person costs {} SAR",
+  "event_extra_persons": "Extra persons ({})",
   "event_payment_option": "Payment option",
   "event_pay_full": "Pay in full",
   "event_pay_deposit": "Pay deposit ({}%)",
@@ -799,6 +832,8 @@
   "remaining_later": "Remaining Later",
   "event_accept_private_terms": "I accept the private event terms above",
   "accept_terms_conditions": "I accept the terms and conditions",
+  "addon_balloon_pick_colors": "Pick balloon colors",
+  "addon_pizza_serves_three": "Note: each pizza serves 3 people",
   "trip_payment_option": "Trip payment option",
   "trip_pay_full": "Pay in full",
   "trip_pay_deposit": "Pay deposit",
@@ -810,6 +845,8 @@
   "schedule_details": "Schedule Details",
   "payment_addons": "Payment & Add-ons",
   "review_submit": "Review Booking",
+  "private_event_booking_details": "Booking details",
+  "private_event_booking_summary": "Booking summary",
   "event_info": "Event Information",
   "hall_rental": "Hall Rental",
   "pay_total_now": "Pay Total Now",
@@ -849,6 +886,8 @@
   "persons_count": "Number of people",
   "persons_count_value": "{} person",
   "no_slots_available_for_date": "No available times for this date",
+  "slot_already_booked": "Booked",
+  "slot_already_booked_message": "This time slot is already booked, please choose another time",
   "duration_hours": "Duration (hours)",
   "max_duration_hours": "Maximum: {} hours",
   "please_enter_valid_duration": "Please enter a valid duration",
@@ -890,8 +929,8 @@
   "want_to_edit_entered_number": "Do you want to edit the entered number?",
   "create_new_request": "Create new request",
   "no_requests": "No requests",
-  "start_by_creating_special_request": "Create a new special booking request to get started.",
-  "tap_below_to_start": "Tap below to get started",
+  "start_by_creating_special_request": "Request a special event booking from any branch details page.",
+  "tap_below_to_start": "Open a branch to get started",
   "no_previous_bookings": "No previous bookings",
   "discover_branches_and_book_easily": "Discover available branches and book your slot easily",
   "no_previous_bookings_message": "You haven't made any previous bookings with us yet",
@@ -926,6 +965,8 @@
   "trip_south_branch": "South Branch",
   "trip_south_branch_en": "South Branch",
   "event_requests": "Event Requests",
+  "event_requests_in_progress": "In progress",
+  "event_requests_awaiting_payment": "Awaiting payment",
   "event_status_submitted": "Submitted",
   "event_status_quoted": "Quoted",
   "event_status_confirmed": "Confirmed",
@@ -976,6 +1017,11 @@
   "accept_terms_subscription": "I accept the terms and conditions",
   "pay_continue": "Continue to payment",
   "my_subscriptions": "My subscriptions",
+  "subscription_hours_left": "{} of {} hours left",
+  "subscriptions_history": "History",
+  "no_active_subscription": "No active subscription right now",
+  "hours_left_short": "hours left",
+  "subscriptions_empty_hint": "Subscribe to a plan from any branch and it will show up here",
   "subscription_details": "Subscription details",
   "subscription_usage_logs": "Usage log",
   "no_usage_logs_yet": "No usage logs yet",
@@ -995,7 +1041,9 @@
   "accept_terms_offer": "I accept the offer terms",
   "phone_optional": "Phone (optional)",
   "my_offer_bookings": "My offer bookings",
+  "offer_successful_purchased": "Offer has been purchased successfully",
   "offer_booking_details": "Offer booking details",
+  "offer_name_label": "Offer name",
   "offer_ticket": "Ticket",
   "qr_not_ready": "QR not ready yet",
   "branch_subscriptions_section": "Subscription Plans",
@@ -1011,6 +1059,8 @@
   "my_hall_tickets_empty": "No tickets yet. Redeem loyalty points or wait for a branch gift ticket.",
   "my_hall_ticket_loyalty": "Loyalty points ticket",
   "my_hall_ticket_complimentary": "Complimentary ticket",
+  "hall_ticket_open": "Open",
+  "hall_ticket_open_hint": "Valid with no fixed date — activates on first use",
   "ticket_used": "Used",
   "my_offer_bookings_subtitle": "Ticket packs and hour offers you bought",
   "offers_landing_hint": "Browse offers from home or book your favorite branch.",
@@ -1022,6 +1072,7 @@
   "event_type_wedding": "Wedding",
   "event_type_other": "Other",
   "branch": "Branch",
+  "branch_not_available_for_request": "This branch isn't accepting this type of request right now",
   "select_branch": "Select Branch",
   "monthly": "Monthly",
   "yearly": "Yearly",
@@ -1044,6 +1095,9 @@
   "offer_conflict_desc": "You cannot book the same offer again until the current booking is completed.",
   "offer_summary": "Offer summary",
   "offer_summary_hint": "Key details and benefits included in this offer.",
+  "offer_quantity_title": "Number of offers",
+  "offer_quantity_hint": "Choose how many copies of this offer to purchase",
+  "offer_quantity_per_unit": "Price per copy",
   "ticket_count": "Ticket count",
   "view_tickets": "View tickets",
   "scanned_at": "Scanned at",
@@ -1053,8 +1107,371 @@
   "discover_whats_new": "Discover what's new with us",
   "our_activities": "Kinetic Activities",
   "join_our_events": "Join our amazing events",
-  "organizing_branches": "Organizing Entities",
-  "discover_organizers": "Discover our participating entities",
+  "events_banner_title": "Our Events",
+  "events_banner_tagline": "Unforgettable experiences await you",
+  "events_banner_count": "{} events",
+  "organizing_branches": "Organized Entertainment Company",
+  "discover_organizers": "For implementing and equipping entertainment halls",
   "welcome_tagline": "Your ticket to a world of fun!",
-  "welcome_subtitle": "Book amazing experiences for the whole family"
+  "welcome_subtitle": "Book amazing experiences for the whole family",
+  "pay_and_send_request": "Pay and Send Request",
+  "pay_trip_booking": "Pay Trip Booking",
+  "pay_event_booking": "Pay Event Booking",
+  "verifying_payment": "Verifying payment...",
+  "number_of_persons": "Number of persons",
+  "total_price": "Total price",
+  "confirmed": "Confirmed",
+  "additional_information": "Additional information",
+  "tap_to_view_qr": "Tap to view QR code",
+  "price_breakdown": "Price breakdown",
+  "complete_booking_details": "Complete booking details",
+  "booking_details": "Booking details",
+  "booking_information": "Booking information",
+  "my_gifts": "My gifts",
+  "my_gifts_subtitle": "Track the gifts you sent and received",
+  "sent_gifts": "Sent",
+  "received_gifts": "Received",
+  "sent_gifts_empty": "No sent gifts yet",
+  "sent_gifts_empty_hint": "Giftable offers and plans can be sent from their details page.",
+  "received_gifts_empty": "No received gifts yet",
+  "received_gifts_empty_hint": "When someone sends you a gift, it will show up here.",
+  "gift_send_cta": "Send gift",
+  "gift_checkout_title": "Send a gift",
+  "gift_checkout_subtitle": "Enter the recipient number and we'll prepare a WhatsApp claim link right after payment.",
+  "gift_recipient_title": "Recipient",
+  "gift_recipient_subtitle": "This number is only used to send the gift claim link on WhatsApp.",
+  "gift_recipient_phone": "Recipient phone",
+  "gift_recipient_phone_hint": "Recipient mobile number",
+  "gift_recipient_phone_invalid": "Enter a valid Saudi mobile number",
+  "gift_show_sender_info": "Show my name to the recipient",
+  "gift_show_sender_info_hint": "If enabled, the recipient will see your name when opening the gift.",
+  "gift_message_title": "Gift message",
+  "gift_message_subtitle": "Add a short note to make the gift feel more personal.",
+  "gift_message_hint": "Write your message here",
+  "gift_payment_method_subtitle": "Choose how you want to pay for this gift order.",
+  "gift_wallet_payment_hint": "The amount will be deducted directly from your wallet if the balance is enough.",
+  "gift_quote_title": "Gift summary",
+  "gift_quote_subtitle": "Review the amount before sending the gift.",
+  "gift_total": "Gift total",
+  "gift_claim_window": "The recipient can claim this gift within {} days after payment.",
+  "gift_preview_button": "Preview total",
+  "gift_send_button": "Pay and send gift",
+  "gift_claim_now": "Claim gift now",
+  "gift_resend_invite": "Resend invite",
+  "gift_cancel": "Cancel gift",
+  "gift_status_pending_claim": "Pending claim",
+  "gift_status_claimed": "Claimed",
+  "gift_status_cancelled": "Cancelled",
+  "gift_status_expired": "Expired",
+  "gift_sender_name": "Sender",
+  "gift_claim_expires": "Claim expires",
+  "gift_details_title": "Gift details",
+  "gift_details_error": "Failed to load gift details",
+  "gift_details_type": "Gift type",
+  "gift_sent_at": "Sent at",
+  "gift_claimed_at": "Claimed at",
+  "gift_claimed_successfully": "Gift claimed successfully",
+  "gift_invite_resent": "Gift link is ready to be sent on WhatsApp",
+  "gift_share_ready_title": "Gift is ready to send",
+  "gift_share_ready_subtitle": "Payment is complete. Send the claim link for {} on WhatsApp now.",
+  "gift_send_whatsapp": "Send via WhatsApp",
+  "go_to_my_gifts": "Go to My Gifts",
+  "gift_claim_preview_title": "Gift preview",
+  "gift_claim_status_label": "Status",
+  "gift_claim_status_ready": "This gift is ready to be claimed",
+  "gift_claim_status_claimed": "This gift has already been claimed",
+  "gift_claim_status_expired": "This gift link has expired",
+  "gift_claim_status_cancelled": "This gift has been cancelled",
+  "gift_claim_invalid": "This gift link is invalid or no longer available",
+  "gift_claim_payment_pending": "This gift is not active yet. Please try again later.",
+  "gift_claimed_by": "Claimed by",
+  "gift_cancelled_successfully": "Gift cancelled successfully"
+  ,
+  "subscription_holder_photo_title": "Subscription holder photo",
+  "subscription_child_name_title": "Child name",
+  "subscription_child_name_subtitle": "Enter the child name for this subscription.",
+  "subscription_child_name_hint": "Example: Omar Ahmed",
+  "subscription_child_name_required": "Please enter the child name before continuing.",
+  "subscription_child_name_label": "Child name",
+  "subscription_terms_required": "Please accept the terms and conditions before continuing.",
+  "subscription_holder_photo_subtitle": "Upload a clear photo for the person who will use this subscription.",
+  "subscription_holder_photo_hint": "Branch staff will see this photo when scanning the subscription QR.",
+  "subscription_holder_photo_pick_camera": "Take photo",
+  "subscription_holder_photo_pick_gallery": "Choose from gallery",
+  "subscription_holder_photo_change": "Change photo",
+  "subscription_holder_photo_remove": "Remove",
+  "subscription_holder_photo_required": "Please upload the subscription holder photo before continuing.",
+  "subscription_holder_photo_uploading": "Uploading photo...",
+  "subscription_holder_photo_failed": "Failed to upload holder photo. Please try again."
+, "gift_invite_rescheduled": "Gift WhatsApp delivery has been queued again"
+, "gift_delivery_sent_title": "Gift sent"
+, "gift_delivery_sent_subtitle": "Payment is complete and {} was sent automatically on WhatsApp. You can resend it any time."
+, "gift_whatsapp_status": "WhatsApp status"
+, "gift_whatsapp_sent_at": "Last WhatsApp send"
+, "gift_whatsapp_status_pending": "Sending"
+, "gift_whatsapp_status_sent": "Sent"
+, "gift_whatsapp_status_failed": "Failed"
+, "support_my_tickets": "Support Tickets"
+, "support_new_ticket": "New Ticket"
+, "support_submit": "Submit Ticket"
+, "support_subject": "Subject"
+, "support_subject_hint": "Write a short subject"
+, "support_description": "Description"
+, "support_description_hint": "Describe your issue in detail"
+, "support_category": "Category"
+, "support_priority": "Priority"
+, "support_create_intro": "Tell us about your issue and our support team will reply as soon as possible."
+, "support_created_success": "Ticket created successfully"
+, "support_created_error": "Could not create ticket, please try again"
+, "support_empty_title": "No tickets yet"
+, "support_empty_subtitle": "Reach our support team by opening a new ticket — we reply quickly."
+, "support_validation_required": "This field is required"
+, "support_validation_short": "Must be at least 3 characters"
+, "support_validation_description_short": "Description must be at least 10 characters"
+, "support_ticket_details": "Ticket Details"
+, "support_conversation": "Conversation"
+, "support_original_description": "Original details"
+, "support_reply_hint": "Write your reply..."
+, "support_reply_error": "Could not send reply"
+, "support_sender_staff": "Support team"
+, "support_ticket_closed_notice": "This ticket is closed and cannot receive replies."
+, "support_just_now": "Just now"
+, "support_minutes_ago": "{} min ago"
+, "support_hours_ago": "{} h ago"
+, "support_days_ago": "{} d ago"
+, "support_status_open": "Open"
+, "support_status_in_progress": "In progress"
+, "support_status_waiting_customer": "Awaiting your reply"
+, "support_status_resolved": "Resolved"
+, "support_status_closed": "Closed"
+, "support_category_booking": "Bookings"
+, "support_category_payment": "Payments"
+, "support_category_technical": "Technical issue"
+, "support_category_complaint": "Complaint"
+, "support_category_suggestion": "Suggestion"
+, "support_category_other": "Other"
+, "support_priority_low": "Low"
+, "support_priority_medium": "Medium"
+, "support_priority_high": "High"
+, "support_priority_urgent": "Urgent"
+, "support_help_subtitle": "Contact us and send your complaint or inquiry"
+, "force_update_title": "Update Available"
+, "force_update_subtitle": "Please update the app to the latest version to keep using it. The update brings the newest features and important fixes."
+, "could_not_open_store": "Could not open the store, please try again"
+, "tax_invoice": "Tax Invoice"
+, "invoice_number": "Invoice Number"
+, "invoice_date": "Issue Date"
+, "amount_excl_vat": "Amount (excl. VAT)"
+, "vat_15": "VAT (15%)"
+, "total_incl_vat": "Total (incl. VAT)"
+, "zatca_approved": "ZATCA Approved"
+, "view_invoice_qr": "View Invoice QR"
+, "invoice_qr": "Invoice QR Code"
+, "invoice_qr_hint": "Scan with the ZATCA app to verify this invoice"
+, "payment_confirming": "Confirming your payment..."
+, "payment_confirming_do_not_close": "Your card has been charged. Please keep this page open until confirmation finishes."
+, "payment_charged_not_confirmed": "We received your payment but could not confirm it yet."
+, "payment_do_not_pay_again": "Please do not pay again. Your order will be activated automatically within minutes, or tap re-check. If the problem persists, contact support."
+, "payment_recheck": "Re-check payment"
+, "update_now": "Update now"
+, "apple_pay": "Apple Pay"
+, "no_qr_available": "QR code not available"
+, "my_qr_code": "My QR code"
+, "use_at_counter": "Use it at the counter"
+, "loading_map": "Loading map..."
+, "please_select_branch": "Please select a branch"
+, "selected_addons": "Selected add-ons"
+, "notes": "Notes"
+, "oops_something_went_wrong": "Oops, something went wrong"
+, "draft": "Draft"
+, "submitted": "Submitted"
+, "invoiced": "Invoiced"
+, "rejected": "Rejected"
+, "remove": "Remove"
+, "pm": "PM"
+, "am": "AM"
+, "no_branches_available": "No branches available"
+, "km": "km"
+, "help_support": "Help & Support"
+, "no_data_available": "No data available"
+, "billing_details": "Billing details"
+, "payment_notes": "Payment & notes"
+, "payment_method": "Payment method"
+, "trip_summary": "Trip summary"
+, "trip_destination": "Trip destination"
+, "slot_until": "until"
+, "enter_valid_amount": "Enter a valid amount"
+, "minimum_recharge_amount": "Amount is below the minimum recharge"
+, "payment_opened_in_browser": "The payment page was opened in your browser"
+, "cannot_open_payment_link": "Could not open the payment link"
+, "error_opening_payment": "An error occurred while opening the payment page"
+, "invalid_otp": "Invalid verification code"
+, "hi": "Hi"
+, "swipe_for_other_tickets": "Swipe for the other tickets — each ticket has its own code"
+, "trip_paid_of": "Paid {} of {}"
+, "trip_students_short": "students"
+, "trip_adults_short": "adults"
+, "trips_next_trip": "Your next trip"
+, "trips_all_requests": "All requests"
+, "trips_requests_count": "{} trip requests"
+, "trip_days_left": "days left"
+, "gifts_waiting_count": "🎁 {} gifts waiting for you"
+, "tickets_tab_valid": "Valid"
+, "tickets_tab_ended": "Ended"
+, "tickets_swipe_hint": "Swipe to browse your tickets"
+, "tickets_no_ended": "No ended tickets"
+, "offers_total_spent": "Total spent on offers"
+, "offers_bookings_count": "{} bookings"
+, "offer_receipt_base": "Offer price"
+, "offer_receipt_more": "+ {} more add-ons"
+, "offers_empty": "No offer bookings yet — great deals are waiting!"
+, "wallet_current_balance": "Current balance"
+, "wallet_in": "Added"
+, "wallet_out": "Spent"
+, "wallet_quick_topup": "Quick top-up"
+, "wallet_method_reward": "Reward"
+, "wallet_method_refund": "Refund"
+, "wallet_method_moyasar": "Card"
+, "wallet_method_card": "Card"
+, "wallet_method_apple_pay": "Apple Pay"
+, "wallet_method_wallet": "Wallet"
+, "wallet_method_admin_adjustment": "Admin adjustment"
+, "wallet_method_credit_card": "Credit card"
+, "wallet_method_debit_card": "Debit card"
+, "wallet_method_mada": "mada"
+, "wallet_method_samsung_pay": "Samsung Pay"
+, "wallet_method_bank_transfer": "Bank transfer"
+, "wallet_method_cash": "Cash"
+, "wallet_balance_after": "Balance after {}"
+, "loyalty_points_to_go": "{} points to your next ticket"
+, "loyalty_per_ticket_short": "{} pts = 1 ticket"
+, "event_invite_you_are_invited": "You're invited to"
+, "event_invite_rsvp": "RSVP"
+, "subscription_validity": "Validity period"
+, "subscription_days_passed": "Days passed"
+, "subscription_days_ahead": "Days ahead"
+, "usage_checkins": "Check-ins"
+, "usage_hours_used": "Hours used"
+, "usage_activity": "Visit pulse"
+, "booking_see_you": "See you there! 🎉"
+, "pass_brightness_hint": "Turn up your screen brightness for a faster scan"
+, "subscription_step_plan": "Plan"
+, "subscription_step_holder": "Holder"
+, "subscription_step_payment": "Payment"
+, "subscription_step_terms": "Consent"
+, "subscription_step_holder_title": "Subscriber details"
+, "subscription_steps_progress": "{} of {} steps done"
+, "wallet_recharge_success_hint": "The amount has been added to your wallet balance and is ready to use."
+, "gift_card_preview": "Card preview"
+, "gift_card_to": "To"
+, "gift_card_from": "From"
+, "gift_card_anonymous": "A secret sender"
+, "gift_card_more": "+{} more"
+, "booking_guide_step": "Step {} of {}"
+, "booking_guide_q_date": "Hi there! When would you like to celebrate at {}?"
+, "booking_guide_q_duration": "And how many hours do you need?"
+, "booking_guide_q_addons": "Would you like to add some special touches?"
+, "booking_guide_q_persons": "How many guests are coming?"
+, "booking_guide_q_review": "Great! Review your booking, then confirm it."
+, "notifications_new_count": "{} new"
+, "referrals_golden_pass": "Golden invite"
+, "referrals_scratch_hint": "Scratch here to reveal your code"
+, "referrals_step_share": "Share your code with friends"
+, "referrals_step_join": "Your friend enters the code in the app"
+, "referrals_step_reward": "You get loyalty points instantly"
+, "support_letter_greeting": "Dear Support Team,"
+, "branches_with_offers_hint": "Stroll through the branches and discover each one's offers"
+, "shop_offers_available": "Offers available: {}"
+, "offer_branches_hint": "Pick your destination from the branches in this offer"
+, "video_double_tap_hint": "Double-tap the right or left side of the video to skip 10 seconds forward or back"
+, "enjoy_watching": "Enjoy watching"
+, "pay_err_wallet_confirm_failed": "Couldn't confirm the wallet payment"
+, "pay_err_no_payment_url": "Couldn't get the payment link"
+, "pay_err_no_payment_data": "Couldn't get the payment details"
+, "pay_err_gift_wallet_confirm_failed": "Couldn't confirm the gift payment from the wallet"
+, "pay_err_status_timeout_manual": "Payment status check timed out. Please check it manually"
+, "pay_err_status_timeout": "Payment status check timed out"
+, "pay_err_status_check_detail": "Error checking the payment status: {error}"
+, "pay_err_status_check": "Error checking the payment status"
+, "pay_err_open_page_failed": "Couldn't open the payment page"
+, "pay_err_launch_detail": "Error launching the payment screen: {error}"
+, "pay_err_not_completed_yet": "The payment hasn't been completed yet"
+, "err_unexpected_detail": "Unexpected error: {error}"
+, "err_quote_failed_retries": "Couldn't get a price quote after {count} attempts"
+, "err_connection_timeout": "Connection timed out. Please check your internet connection."
+, "err_branch_no_pricing": "This branch has no pricing settings. Please contact support."
+, "err_invalid_booking_request": "Invalid request. Please check the booking details."
+, "err_unauthorized_login_again": "You're not authorized. Please log in again."
+, "err_booking_not_allowed": "You're not allowed to create bookings."
+, "err_branch_not_found": "Branch not found."
+, "err_branch_unavailable_at_time": "The branch isn't available at the selected time."
+, "err_server_contact_support": "Server error. Please try again later or contact support."
+, "err_server_status_code": "Server error (status code {code})"
+, "err_status_code": "Error (status code {code})"
+, "err_request_cancelled": "The request was cancelled."
+, "err_no_internet": "No internet connection. Please check your network."
+, "err_network_detail": "Network error: {error}"
+, "err_request_failed": "Request error"
+, "err_insufficient_points_ticket": "You don't have enough points to redeem a ticket."
+, "err_action_not_allowed": "You're not allowed to perform this action."
+, "err_server_try_later": "Server error. Please try again later."
+, "err_referral_own_code": "You can't use your own referral code."
+, "err_referral_already_used": "You've already used a referral code. Only one code can be used."
+, "err_referral_invalid": "Invalid referral code."
+, "err_wallet_not_found": "Wallet not found."
+, "err_payment_connection_timeout": "Connection timed out. Please try again or check the payment status manually."
+, "trip_err_create": "Couldn't create the trip request: {error}"
+, "trip_err_load_config": "Couldn't load the school trip settings: {error}"
+, "trip_err_load_details": "Couldn't load the trip request details: {error}"
+, "trip_err_load_list": "Couldn't load the trip requests: {error}"
+, "trip_err_submit": "Couldn't submit the request for review: {error}"
+, "trip_err_upload_students": "Couldn't upload the students file: {error}"
+, "trip_err_load_tickets": "Couldn't load the trip tickets: {error}"
+, "trip_err_cancel": "Couldn't cancel the trip request: {error}"
+, "trip_err_update": "Couldn't update the trip request: {error}"
+, "err_invalid_data_check": "Invalid data. Please check and try again."
+, "err_login_required_feature": "Please log in to use this feature."
+, "trip_err_not_found": "Trip request not found."
+, "err_request_state_conflict": "The request's current status conflicts with this action."
+, "trip_err_incomplete_form": "Please enter the school name, choose a branch and time, and make sure the trip settings have loaded."
+, "request_cancelled_success": "Request cancelled successfully"
+, "payment_data_not_found": "Payment data not found"
+, "reviews": "Reviews"
+, "show_less": "Show less"
+, "read_more": "Read more"
+, "how_it_works": "How it works?"
+, "yesterday": "Yesterday",
+  "register_band_title": "Your pass to a world of fun",
+  "register_band_name": "Your name",
+  "guest_login_title": "Sign in to continue",
+  "guest_login_message": "You need an account to book and pay. After signing in you'll be back on this page with your choices.",
+  "guest_login_action": "Sign in / Create account",
+  "welcome_discount": "Welcome discount",
+  "discount_badge": "Discount",
+  "campaign_code_saved": "Discount code {} saved; it will be applied at checkout",
+  "scheduled": "Scheduled",
+  "subscriptions_scheduled": "Ready to activate / scheduled",
+  "subscription_scheduled_note": "This subscription starts automatically when your current one ends or runs out of hours, or as soon as its QR is scanned at the branch.",
+  "starts_on_activation": "On activation",
+  "reward_earned_title": "🎉 This purchase earns you a reward",
+  "reward_valid_days": "Valid for {} days after payment",
+  "reward_choose": "Who is the reward for?",
+  "reward_keep": "Keep it for myself",
+  "reward_gift": "Gift it to someone",
+  "reward_gift_name": "Recipient name",
+  "reward_gift_phone": "Recipient mobile",
+  "reward_gift_message": "Message (optional)",
+  "reward_gift_incomplete": "Fill in the name and mobile, or the reward stays with you.",
+  "reward_gift_required": "This reward is meant as a gift: fill in the name and mobile, or it stays with you.",
+  "reward_giftable": "Can be gifted",
+  "reward_badge": "Your reward",
+  "my_rewards": "My rewards",
+  "my_rewards_empty": "No rewards yet. Buy items marked 🎁 to earn one.",
+  "reward_used": "Used",
+  "reward_expired": "Expired",
+  "reward_valid_until": "Valid until {}",
+  "reward_gift_from": "A gift from {}",
+  "reward_a_friend": "a friend",
+  "reward_auto_applied": "Applied automatically at checkout",
+  "reward_view_ticket": "View ticket"
 }

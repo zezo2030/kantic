@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import '../../domain/entities/branch_entity.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/url_utils.dart';
+import '../../../../core/widgets/welcome_offer.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 class PopularBranchCard extends StatefulWidget {
@@ -92,6 +93,11 @@ class _PopularBranchCardState extends State<PopularBranchCard>
 
                       // Popular Badge
                       _buildPopularBadge(),
+                      Positioned(
+                        top: 12,
+                        right: 12,
+                        child: BranchWelcomeBadge(branchId: widget.branch.id),
+                      ),
 
                       // Content - فوق الـ overlay
                       _buildContent(),

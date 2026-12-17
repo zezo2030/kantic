@@ -8,6 +8,8 @@ class AppConstants {
   static const String refreshTokenKey = 'refresh_token';
   static const String userDataKey = 'user_data';
   static const String languageKey = 'language';
+  static const String pendingGiftClaimTokenKey = 'pending_gift_claim_token';
+  static const String pendingCampaignCodeKey = 'pending_campaign_code';
   
   // Default Values
   static const String defaultLanguage = 'ar';

@@ -271,10 +271,13 @@ class HomeHeaderWidget extends StatelessWidget {
   /// Builds the logo section
   Widget _buildLogoSection() {
     return SizedBox(
-      height: 38,
+      height: 44,
       child: ColorFiltered(
         colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-        child: Image.asset('assets/imgs/logoheader.png', fit: BoxFit.contain),
+        child: Image.asset(
+          'assets/imgs/kinetic.png',
+          fit: BoxFit.contain,
+        ),
       ),
     );
   }

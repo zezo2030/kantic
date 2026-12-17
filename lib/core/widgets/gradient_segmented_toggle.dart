@@ -59,9 +59,7 @@ class _GradientSegmentedToggleState extends State<GradientSegmentedToggle> {
       child: Row(
         children: List.generate(
           widget.labels.length,
-          (index) => Expanded(
-            child: _buildSegment(index),
-          ),
+          (index) => Expanded(child: _buildSegment(index)),
         ),
       ),
     );
@@ -82,7 +80,9 @@ class _GradientSegmentedToggleState extends State<GradientSegmentedToggle> {
         margin: const EdgeInsets.all(5),
         decoration: BoxDecoration(
           // Keep full-pill gradient; only lighten selected half
-          color: isSelected ? Colors.white.withOpacity(0.14) : Colors.transparent,
+          color: isSelected
+              ? Colors.white.withOpacity(0.14)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(widget.borderRadius - 6),
         ),
         child: Center(
@@ -114,4 +114,3 @@ class _GradientSegmentedToggleState extends State<GradientSegmentedToggle> {
     );
   }
 }
-

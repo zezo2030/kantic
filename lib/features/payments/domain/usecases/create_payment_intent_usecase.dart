@@ -14,8 +14,10 @@ class CreatePaymentIntentUseCase {
     String? subscriptionPlanId,
     String? offerBookingId,
     String? offerProductId,
+    String? giftOrderId,
     bool? acceptedTerms,
     Map<String, dynamic>? eventRequestPayload,
+    Map<String, dynamic>? tripRequestPayload,
     required String method,
   }) {
     return repository.createIntent(
@@ -26,8 +28,10 @@ class CreatePaymentIntentUseCase {
       subscriptionPlanId: subscriptionPlanId,
       offerBookingId: offerBookingId,
       offerProductId: offerProductId,
+      giftOrderId: giftOrderId,
       acceptedTerms: acceptedTerms,
       eventRequestPayload: eventRequestPayload,
+      tripRequestPayload: tripRequestPayload,
       method: method,
     );
   }

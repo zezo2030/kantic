@@ -35,7 +35,7 @@ void initPayments() {
   }
 
   if (!sl.isRegistered<PaymentCubit>()) {
-    sl.registerFactory<PaymentCubit>(
+    sl.registerLazySingleton<PaymentCubit>(
       () => PaymentCubit(
         createIntentUseCase: sl<CreatePaymentIntentUseCase>(),
         confirmPaymentUseCase: sl<ConfirmPaymentUseCase>(),

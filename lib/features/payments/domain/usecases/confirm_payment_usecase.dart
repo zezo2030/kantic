@@ -12,8 +12,10 @@ class ConfirmPaymentUseCase {
     String? tripRequestId,
     String? subscriptionPurchaseId,
     String? offerBookingId,
+    String? giftOrderId,
     required String paymentId,
     String? chargeId,
+    String? provider,
   }) {
     return repository.confirm(
       bookingId: bookingId,
@@ -21,8 +23,10 @@ class ConfirmPaymentUseCase {
       tripRequestId: tripRequestId,
       subscriptionPurchaseId: subscriptionPurchaseId,
       offerBookingId: offerBookingId,
+      giftOrderId: giftOrderId,
       paymentId: paymentId,
       chargeId: chargeId,
+      provider: provider,
     );
   }
 }

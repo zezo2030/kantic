@@ -49,6 +49,15 @@ extension DioExceptionToFailure on DioException {
         if (statusCode == 401) {
           // Check for specific authentication errors
           final errorMessage = message.toLowerCase();
+          // The API answers a wrong/expired verification code with 401
+          // "Invalid or expired OTP"; it is not a password problem.
+          if (errorMessage.contains('otp') ||
+              errorMessage.contains('verification code')) {
+            return AuthenticationFailure(
+              message: 'invalid_otp',
+              statusCode: statusCode,
+            );
+          }
           if (errorMessage.contains('invalid credentials')) {
             // Server explicitly says "Invalid credentials"
             return InvalidCredentialsFailure(
@@ -169,12 +178,17 @@ extension DioExceptionToFailure on DioException {
                    (lowerMsg.contains('not found') || 
                     lowerMsg.contains('does not exist'))) {
           return 'phone_not_found';
-        } else if (lowerMsg.contains('user') && 
-                   (lowerMsg.contains('not found') || 
+        } else if (lowerMsg.contains('user') &&
+                   (lowerMsg.contains('not found') ||
                     lowerMsg.contains('does not exist'))) {
           return 'user_not_found';
+        } else if (lowerMsg.contains('phone') &&
+                   (lowerMsg.contains('already exists') ||
+                    lowerMsg.contains('already registered'))) {
+          // Phone number is already linked to another account
+          return 'phone_already_exists';
         }
-        
+
         return message.toString();
       }
       

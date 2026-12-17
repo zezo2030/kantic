@@ -74,7 +74,7 @@ class BranchCard extends StatelessWidget {
 
                     const SizedBox(height: 8),
 
-                    // Location and capacity
+                    // Location
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -95,31 +95,6 @@ class BranchCard extends StatelessWidget {
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.people,
-                              size: 14,
-                              color: Colors.grey[600],
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              branch.capacity > 0
-                                  ? 'capacity'.tr(args: ['${branch.capacity}'])
-                                  : 'capacity_not_available'.tr(),
-                              style: TextStyle(
-                                color: branch.capacity > 0
-                                    ? Colors.grey[600]
-                                    : Colors.orange[600],
-                                fontSize: 12,
-                                fontWeight: branch.capacity > 0
-                                    ? FontWeight.normal
-                                    : FontWeight.w500,
                               ),
                             ),
                           ],

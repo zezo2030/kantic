@@ -88,6 +88,7 @@ class EventRequestCubit extends Cubit<EventRequestState> {
     required bool acceptedTerms,
     required String paymentOption,
     String? paymentMethod,
+    String? couponCode,
   }) async {
     emit(EventRequestCreating());
 
@@ -106,6 +107,7 @@ class EventRequestCubit extends Cubit<EventRequestState> {
         acceptedTerms: acceptedTerms,
         paymentOption: paymentOption,
         paymentMethod: paymentMethod,
+        couponCode: couponCode,
       );
 
       emit(EventRequestCreated(request: request));
@@ -152,6 +154,7 @@ class EventRequestCubit extends Cubit<EventRequestState> {
     required String paymentMethod,
     List<Map<String, dynamic>>? addOns,
     String? notes,
+    String? couponCode,
   }) async {
     emit(EventRequestCreating());
 
@@ -175,6 +178,8 @@ class EventRequestCubit extends Cubit<EventRequestState> {
         'acceptedTerms': acceptedTerms,
         if (notes != null && notes.isNotEmpty) 'notes': notes,
         if (addOns != null && addOns.isNotEmpty) 'addOns': addOns,
+        if (couponCode != null && couponCode.isNotEmpty)
+          'couponCode': couponCode,
       };
 
       final intent = await createIntent(

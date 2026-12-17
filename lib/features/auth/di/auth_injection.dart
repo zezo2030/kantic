@@ -29,13 +29,18 @@ import '../../notifications/di/notifications_injection.dart';
 import '../../subscriptions/di/subscriptions_injection.dart';
 import '../../offer_products/di/offer_products_injection.dart';
 import '../../loyalty/di/loyalty_injection.dart';
+import '../../referrals/di/referrals_injection.dart';
 import '../../tickets/di/tickets_injection.dart';
+import '../../gift_orders/di/gift_orders_injection.dart';
+import '../../gift_orders/services/gift_link_service.dart';
+import '../../support/di/support_injection.dart';
 
 final GetIt sl = GetIt.instance;
 
 Future<void> init() async {
   // Core
   sl.registerLazySingleton<SecureStorageService>(() => SecureStorageService());
+  sl.registerLazySingleton<GiftLinkService>(() => GiftLinkService(storageService: sl()));
 
   // Network
   sl.registerLazySingleton(() => DioClient.instance);
@@ -110,7 +115,14 @@ Future<void> init() async {
   // Subscriptions & catalog offer products (backend sync)
   initSubscriptions();
   initOfferProducts();
+  initGiftOrders();
 
   // Loyalty feature
   initLoyaltyInjection();
+
+  // Referrals feature
+  initReferralsInjection();
+
+  // Support tickets feature
+  initSupportInjection();
 }

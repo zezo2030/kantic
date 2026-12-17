@@ -7,7 +7,14 @@ class GetOfferQuoteUseCase {
 
   Future<Map<String, dynamic>> call({
     required String offerProductId,
+    int quantity = 1,
     List<Map<String, dynamic>>? addOns,
+    String? couponCode,
   }) =>
-      repository.getQuote(offerProductId: offerProductId, addOns: addOns);
+      repository.getQuote(
+        offerProductId: offerProductId,
+        quantity: quantity,
+        addOns: addOns,
+        couponCode: couponCode,
+      );
 }

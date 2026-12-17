@@ -3,7 +3,7 @@ import '../../domain/entities/offer_entity.dart';
 
 part 'offer_model.g.dart';
 
-@JsonSerializable()
+@JsonSerializable(createFactory: false)
 class OfferModel extends OfferEntity {
   const OfferModel({
     required super.id,

@@ -1,13 +1,26 @@
-import 'dart:math';
+import 'dart:async';
+
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:easy_localization/easy_localization.dart' as easy_localization;
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
 import '../../../../core/routes/app_route_generator.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
-import '../widgets/language_switcher.dart';
+
+const _ember = [Color(0xFFFF8A00), Color(0xFFE10000)];
+const _night = Color(0xFF140A05);
+
+/// Real branch photos (Riyadh, Al-Ahsa, Madinah), bundled so the first frame
+/// shows instantly and offline.
+const welcomeSlides = [
+  'assets/imgs/welcome_1.jpg',
+  'assets/imgs/welcome_2.jpg',
+  'assets/imgs/welcome_3.jpg',
+];
+const _slideDuration = Duration(seconds: 5);
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -16,645 +29,412 @@ class WelcomeScreen extends StatefulWidget {
   State<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
-class _WelcomeScreenState extends State<WelcomeScreen>
-    with TickerProviderStateMixin {
-  late AnimationController _particleController;
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  int _slide = 0;
+  Timer? _timer;
+  bool _precached = false;
 
   @override
   void initState() {
     super.initState();
-    _particleController = AnimationController(
-      duration: const Duration(milliseconds: 12000),
-      vsync: this,
-    )..repeat();
+    _timer = Timer.periodic(_slideDuration, (_) {
+      if (mounted) setState(() => _slide = (_slide + 1) % welcomeSlides.length);
+    });
   }
 
   @override
-  void dispose() {
-    _particleController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final screenHeight = MediaQuery.of(context).size.height;
-    final screenWidth = MediaQuery.of(context).size.width;
-
-    return Scaffold(
-      body: BlocConsumer<AuthCubit, AuthState>(
-        listener: (context, state) {
-          if (state is Authenticated || state is Guest) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              Navigator.pushReplacementNamed(context, '/main');
-            });
-          }
-        },
-        builder: (context, state) {
-          if (state is Authenticated || state is Guest) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              Navigator.pushReplacementNamed(context, '/main');
-            });
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (state is AuthLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          return Directionality(
-            textDirection: TextDirection.rtl,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Color(0xFFFFFBF5),
-                          Color(0xFFFFF3E8),
-                          Color(0xFFFFEAD8),
-                        ],
-                        stops: [0.0, 0.5, 1.0],
-                      ),
-                    ),
-                  ),
-                ),
-
-                _ConfettiParticles(
-                  controller: _particleController,
-                  screenWidth: screenWidth,
-                  screenHeight: screenHeight,
-                ),
-
-                Positioned(
-                  left: -32,
-                  right: -32,
-                  bottom: -60,
-                  child: CustomPaint(
-                    size: Size(screenWidth + 64, 220),
-                    painter: _DualWavePainter(),
-                  ),
-                ),
-
-                SafeArea(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      return Column(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 8,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [const LanguageSwitcher()]
-                                  .animate()
-                                  .fadeIn(duration: 600.ms, delay: 200.ms)
-                                  .slideY(
-                                    begin: -0.3,
-                                    end: 0,
-                                    duration: 600.ms,
-                                    delay: 200.ms,
-                                    curve: Curves.easeOutQuart,
-                                  ),
-                            ),
-                          ),
-                          Expanded(
-                            child: SingleChildScrollView(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 28.0,
-                              ),
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  minHeight: constraints.maxHeight - 60,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.center,
-                                  children: [
-                                    SizedBox(height: screenHeight * 0.08),
-
-                                    Image.asset(
-                                      'assets/imgs/kinetic.png',
-                                      width: 170,
-                                      fit: BoxFit.contain,
-                                    )
-                                        .animate()
-                                        .fadeIn(
-                                          duration: 800.ms,
-                                          curve: Curves.easeOutQuart,
-                                        )
-                                        .scale(
-                                          begin: const Offset(0.85, 0.85),
-                                          end: const Offset(1, 1),
-                                          duration: 800.ms,
-                                          curve: Curves.easeOutQuart,
-                                        ),
-
-                                    const SizedBox(height: 20),
-
-                                    Column(
-                                          children: [
-                                            Text(
-                                              'welcome_tagline'.tr(),
-                                              style: theme
-                                                  .textTheme
-                                                  .headlineMedium
-                                                  ?.copyWith(
-                                                    fontWeight: FontWeight.w800,
-                                                    color: AppColors.primaryRed,
-                                                    height: 1.3,
-                                                  ),
-                                              textAlign: TextAlign.center,
-                                            ),
-                                            const SizedBox(height: 8),
-                                            Text(
-                                              'welcome_subtitle'.tr(),
-                                              style: theme.textTheme.bodyLarge
-                                                  ?.copyWith(
-                                                    color:
-                                                        AppColors.textSecondary,
-                                                    height: 1.5,
-                                                  ),
-                                              textAlign: TextAlign.center,
-                                            ),
-                                          ],
-                                        )
-                                        .animate()
-                                        .fadeIn(
-                                          duration: 700.ms,
-                                          delay: 300.ms,
-                                          curve: Curves.easeOutQuart,
-                                        )
-                                        .slideY(
-                                          begin: 0.15,
-                                          end: 0,
-                                          duration: 700.ms,
-                                          delay: 300.ms,
-                                          curve: Curves.easeOutQuart,
-                                        ),
-
-                                    SizedBox(height: screenHeight * 0.06),
-
-                                    _PrimaryButton(
-                                          text: 'login'.tr(),
-                                          onTap: () => Navigator.pushNamed(
-                                            context,
-                                            AppRoutes.login,
-                                          ),
-                                        )
-                                        .animate()
-                                        .fadeIn(
-                                          duration: 600.ms,
-                                          delay: 500.ms,
-                                          curve: Curves.easeOutQuart,
-                                        )
-                                        .slideY(
-                                          begin: 0.2,
-                                          end: 0,
-                                          duration: 600.ms,
-                                          delay: 500.ms,
-                                          curve: Curves.easeOutQuart,
-                                        ),
-
-                                    const SizedBox(height: 16),
-
-                                    _SecondaryButton(
-                                          text: 'register'.tr(),
-                                          onTap: () => Navigator.pushNamed(
-                                            context,
-                                            AppRoutes.otpLoginKinetic,
-                                          ),
-                                        )
-                                        .animate()
-                                        .fadeIn(
-                                          duration: 600.ms,
-                                          delay: 650.ms,
-                                          curve: Curves.easeOutQuart,
-                                        )
-                                        .slideY(
-                                          begin: 0.2,
-                                          end: 0,
-                                          duration: 600.ms,
-                                          delay: 650.ms,
-                                          curve: Curves.easeOutQuart,
-                                        ),
-
-                                    const SizedBox(height: 12),
-
-                                    _GhostButton(
-                                          text: 'continue_as_guest'.tr(),
-                                          onTap: () {
-                                            context
-                                                .read<AuthCubit>()
-                                                .enterAsGuest();
-                                          },
-                                        )
-                                        .animate()
-                                        .fadeIn(
-                                          duration: 600.ms,
-                                          delay: 800.ms,
-                                          curve: Curves.easeOutQuart,
-                                        )
-                                        .slideY(
-                                          begin: 0.2,
-                                          end: 0,
-                                          duration: 600.ms,
-                                          delay: 800.ms,
-                                          curve: Curves.easeOutQuart,
-                                        ),
-
-                                    const SizedBox(height: 48),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _PrimaryButton extends StatefulWidget {
-  final String text;
-  final VoidCallback onTap;
-
-  const _PrimaryButton({required this.text, required this.onTap});
-
-  @override
-  State<_PrimaryButton> createState() => _PrimaryButtonState();
-}
-
-class _PrimaryButtonState extends State<_PrimaryButton>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _pressController;
-  late Animation<double> _scaleAnim;
-
-  @override
-  void initState() {
-    super.initState();
-    _pressController = AnimationController(
-      duration: const Duration(milliseconds: 120),
-      vsync: this,
-    );
-    _scaleAnim = Tween<double>(begin: 1.0, end: 0.96).animate(
-      CurvedAnimation(parent: _pressController, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _pressController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: GestureDetector(
-        onTapDown: (_) => _pressController.forward(),
-        onTapUp: (_) => _pressController.reverse(),
-        onTapCancel: () => _pressController.reverse(),
-        onTap: widget.onTap,
-        child: AnimatedBuilder(
-          animation: _scaleAnim,
-          builder: (context, child) {
-            return Transform.scale(
-              scale: _scaleAnim.value,
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: AppColors.primaryGradient,
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0x4DFF5E00),
-                      offset: const Offset(0, 8),
-                      blurRadius: 24,
-                    ),
-                    BoxShadow(
-                      color: const Color(0x26FF8A00),
-                      offset: const Offset(0, 2),
-                      blurRadius: 8,
-                    ),
-                  ],
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  widget.text,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'MontserratArabic',
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _SecondaryButton extends StatefulWidget {
-  final String text;
-  final VoidCallback onTap;
-
-  const _SecondaryButton({required this.text, required this.onTap});
-
-  @override
-  State<_SecondaryButton> createState() => _SecondaryButtonState();
-}
-
-class _SecondaryButtonState extends State<_SecondaryButton>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _pressController;
-  late Animation<double> _scaleAnim;
-
-  @override
-  void initState() {
-    super.initState();
-    _pressController = AnimationController(
-      duration: const Duration(milliseconds: 120),
-      vsync: this,
-    );
-    _scaleAnim = Tween<double>(begin: 1.0, end: 0.96).animate(
-      CurvedAnimation(parent: _pressController, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _pressController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 56,
-      child: GestureDetector(
-        onTapDown: (_) => _pressController.forward(),
-        onTapUp: (_) => _pressController.reverse(),
-        onTapCancel: () => _pressController.reverse(),
-        onTap: widget.onTap,
-        child: AnimatedBuilder(
-          animation: _scaleAnim,
-          builder: (context, child) {
-            return Transform.scale(
-              scale: _scaleAnim.value,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: const Color(0x40FF5E00),
-                    width: 1.5,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0x0A000000),
-                      offset: const Offset(0, 4),
-                      blurRadius: 16,
-                    ),
-                  ],
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  widget.text,
-                  style: TextStyle(
-                    color: AppColors.primaryRed,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'MontserratArabic',
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _GhostButton extends StatefulWidget {
-  final String text;
-  final VoidCallback onTap;
-
-  const _GhostButton({required this.text, required this.onTap});
-
-  @override
-  State<_GhostButton> createState() => _GhostButtonState();
-}
-
-class _GhostButtonState extends State<_GhostButton>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _pressController;
-  late Animation<double> _scaleAnim;
-
-  @override
-  void initState() {
-    super.initState();
-    _pressController = AnimationController(
-      duration: const Duration(milliseconds: 120),
-      vsync: this,
-    );
-    _scaleAnim = Tween<double>(begin: 1.0, end: 0.96).animate(
-      CurvedAnimation(parent: _pressController, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _pressController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 48,
-      child: GestureDetector(
-        onTapDown: (_) => _pressController.forward(),
-        onTapUp: (_) => _pressController.reverse(),
-        onTapCancel: () => _pressController.reverse(),
-        onTap: widget.onTap,
-        child: AnimatedBuilder(
-          animation: _scaleAnim,
-          builder: (context, child) {
-            return Transform.scale(
-              scale: _scaleAnim.value,
-              child: Center(
-                child: Text(
-                  widget.text,
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'MontserratArabic',
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _ConfettiParticles extends StatelessWidget {
-  final AnimationController controller;
-  final double screenWidth;
-  final double screenHeight;
-
-  const _ConfettiParticles({
-    required this.controller,
-    required this.screenWidth,
-    required this.screenHeight,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (context, _) {
-        return CustomPaint(
-          size: Size(screenWidth, screenHeight),
-          painter: _ConfettiPainter(
-            progress: controller.value,
-            screenWidth: screenWidth,
-            screenHeight: screenHeight,
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _ConfettiPainter extends CustomPainter {
-  final double progress;
-  final double screenWidth;
-  final double screenHeight;
-
-  static final _rng = Random(42);
-  static final _particles = List.generate(
-    18,
-    (i) => {
-      'x': _rng.nextDouble(),
-      'y': _rng.nextDouble(),
-      'size': 3.0 + _rng.nextDouble() * 6.0,
-      'speed': 0.15 + _rng.nextDouble() * 0.35,
-      'phase': _rng.nextDouble() * 2 * pi,
-      'colorIndex': _rng.nextInt(4),
-    },
-  );
-
-  static const _colors = [
-    Color(0x30FF8A00),
-    Color(0x28FF5E00),
-    Color(0x20E10000),
-    Color(0x25FFB74D),
-  ];
-
-  _ConfettiPainter({
-    required this.progress,
-    required this.screenWidth,
-    required this.screenHeight,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    for (final p in _particles) {
-      final baseX = p['x'] as double;
-      final baseY = p['y'] as double;
-      final particleSize = p['size'] as double;
-      final speed = p['speed'] as double;
-      final phase = p['phase'] as double;
-      final colorIndex = p['colorIndex'] as int;
-
-      final t = (progress * speed + baseY) % 1.0;
-      final y = t * screenHeight;
-      final x = baseX * screenWidth + sin(t * 4 * pi + phase) * 20;
-
-      final opacity = (1 - (t - 0.5).abs() * 2).clamp(0.0, 1.0) * 0.7;
-      final color = Color.fromARGB(
-        (opacity * 255).round(),
-        (_colors[colorIndex].r * 255).round(),
-        (_colors[colorIndex].g * 255).round(),
-        (_colors[colorIndex].b * 255).round(),
-      );
-
-      canvas.drawCircle(Offset(x, y), particleSize, Paint()..color = color);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_precached) return;
+    _precached = true;
+    for (final path in welcomeSlides) {
+      precacheImage(AssetImage(path), context);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _ConfettiPainter oldDelegate) => true;
-}
-
-class _DualWavePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final backWavePaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFFFB74D), Color(0xFFFF8A00)],
-      ).createShader(Rect.fromLTWH(0, 0, w, h));
-
-    final backPath = Path();
-    backPath.moveTo(0, h * 0.45);
-    backPath.quadraticBezierTo(w * 0.15, h * 0.25, w * 0.35, h * 0.38);
-    backPath.quadraticBezierTo(w * 0.55, h * 0.52, w * 0.75, h * 0.35);
-    backPath.quadraticBezierTo(w * 0.90, h * 0.24, w, h * 0.38);
-    backPath.lineTo(w, h);
-    backPath.lineTo(0, h);
-    backPath.close();
-    canvas.drawPath(backPath, backWavePaint);
-
-    final frontWavePaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFFF8A00), Color(0xFFFF5E00), Color(0xFFE10000)],
-        stops: [0.0, 0.5, 1.0],
-      ).createShader(Rect.fromLTWH(0, 0, w, h));
-
-    final frontPath = Path();
-    frontPath.moveTo(0, h * 0.55);
-    frontPath.quadraticBezierTo(w * 0.20, h * 0.35, w * 0.40, h * 0.48);
-    frontPath.quadraticBezierTo(w * 0.60, h * 0.62, w * 0.80, h * 0.45);
-    frontPath.quadraticBezierTo(w * 0.92, h * 0.36, w, h * 0.50);
-    frontPath.lineTo(w, h);
-    frontPath.lineTo(0, h);
-    frontPath.close();
-    canvas.drawPath(frontPath, frontWavePaint);
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: _night,
+        body: BlocConsumer<AuthCubit, AuthState>(
+          listener: (context, state) {
+            if (state is Authenticated || state is Guest) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                // Login screens on top navigate themselves and remove this one.
+                if (!context.mounted) return;
+                final route = ModalRoute.of(context);
+                if (route != null && !route.isActive) return;
+                final navigator = Navigator.of(context);
+                if (route == null || route.isCurrent) {
+                  navigator.pushNamedAndRemoveUntil(
+                    AppRoutes.main,
+                    (route) => false,
+                  );
+                  return;
+                }
+                // A cold-start deep link (gift claim, payment result) is already
+                // above us: swap only this route for main so that page survives.
+                navigator.replace(
+                  oldRoute: route,
+                  newRoute: AppRouteGenerator.generateRoute(
+                    const RouteSettings(name: AppRoutes.main),
+                  ),
+                );
+              });
+            }
+          },
+          builder: (context, state) {
+            if (state is Authenticated ||
+                state is Guest ||
+                state is AuthLoading) {
+              return Center(
+                child: CircularProgressIndicator(color: _ember.first),
+              );
+            }
+
+            final media = MediaQuery.of(context);
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 1200),
+                  child: _KenBurnsImage(
+                    key: ValueKey(_slide),
+                    path: welcomeSlides[_slide],
+                  ),
+                ),
+                const _Scrim(),
+                PositionedDirectional(
+                  top: media.padding.top + 10,
+                  end: 16,
+                  child: const _LanguagePill().animate().fadeIn(
+                    duration: 400.ms,
+                    delay: 200.ms,
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      24,
+                      24,
+                      24,
+                      media.padding.bottom + 20,
+                    ),
+                    child: _buildContent(context),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
+    var i = 0;
+    Widget enter(Widget child) {
+      final delay = (200 + 90 * i++).ms;
+      return child
+          .animate()
+          .fadeIn(delay: delay, duration: 450.ms)
+          .slideY(begin: 0.15, delay: delay, curve: Curves.easeOutCubic);
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        enter(
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: Image.asset(
+                'assets/imgs/kinticcc.jpeg',
+                width: 64,
+                height: 64,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        enter(
+          Text(
+            'welcome_tagline'.tr(),
+            style: const TextStyle(
+              fontFamily: 'MontserratArabic',
+              fontSize: 30,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
+              height: 1.25,
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        enter(
+          Text(
+            'welcome_subtitle'.tr(),
+            style: TextStyle(
+              fontFamily: 'MontserratArabic',
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: Colors.white.withValues(alpha: 0.78),
+              height: 1.5,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        enter(_SlideDots(count: welcomeSlides.length, active: _slide)),
+        const SizedBox(height: 24),
+        enter(
+          _PressButton(
+            label: 'login'.tr(),
+            filled: true,
+            onTap: () => Navigator.pushNamed(context, AppRoutes.login),
+          ),
+        ),
+        const SizedBox(height: 12),
+        enter(
+          _PressButton(
+            label: 'register'.tr(),
+            filled: false,
+            onTap: () =>
+                Navigator.pushNamed(context, AppRoutes.otpLoginKinetic),
+          ),
+        ),
+        const SizedBox(height: 8),
+        enter(
+          Center(
+            child: TextButton(
+              onPressed: () => context.read<AuthCubit>().enterAsGuest(),
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'continue_as_guest'.tr(),
+                    style: TextStyle(
+                      fontFamily: 'MontserratArabic',
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white.withValues(alpha: 0.9),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 18,
+                    color: Colors.white.withValues(alpha: 0.9),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One slide, slowly zooming in while it is on screen.
+class _KenBurnsImage extends StatelessWidget {
+  const _KenBurnsImage({super.key, required this.path});
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.expand(
+      child: Image.asset(path, fit: BoxFit.cover).animate().scaleXY(
+        begin: 1.0,
+        end: 1.12,
+        duration: _slideDuration + const Duration(milliseconds: 1200),
+        curve: Curves.linear,
+      ),
+    );
+  }
+}
+
+/// Darkens the top for the status bar and the bottom for the text.
+class _Scrim extends StatelessWidget {
+  const _Scrim();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.black.withValues(alpha: 0.35),
+            Colors.transparent,
+            _night.withValues(alpha: 0.75),
+            _night.withValues(alpha: 0.97),
+          ],
+          stops: const [0.0, 0.25, 0.55, 0.8],
+        ),
+      ),
+    );
+  }
+}
+
+class _SlideDots extends StatelessWidget {
+  const _SlideDots({required this.count, required this.active});
+
+  final int count;
+  final int active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < count; i++)
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            margin: const EdgeInsetsDirectional.only(end: 6),
+            width: i == active ? 22 : 7,
+            height: 7,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(4),
+              color: i == active
+                  ? _ember.first
+                  : Colors.white.withValues(alpha: 0.35),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Glass pill that flips between Arabic and English.
+class _LanguagePill extends StatelessWidget {
+  const _LanguagePill();
+
+  @override
+  Widget build(BuildContext context) {
+    final isAr = context.locale.languageCode == 'ar';
+    return GestureDetector(
+      onTap: () => context.setLocale(Locale(isAr ? 'en' : 'ar')),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          color: Colors.black.withValues(alpha: 0.25),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.language_rounded, size: 17, color: Colors.white),
+            const SizedBox(width: 6),
+            Text(
+              isAr ? 'English' : 'العربية',
+              style: const TextStyle(
+                fontFamily: 'MontserratArabic',
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PressButton extends StatefulWidget {
+  const _PressButton({
+    required this.label,
+    required this.filled,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool filled;
+  final VoidCallback onTap;
+
+  @override
+  State<_PressButton> createState() => _PressButtonState();
+}
+
+class _PressButtonState extends State<_PressButton> {
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _down = true),
+      onTapCancel: () => setState(() => _down = false),
+      onTapUp: (_) => setState(() => _down = false),
+      onTap: () {
+        HapticFeedback.lightImpact();
+        widget.onTap();
+      },
+      child: AnimatedScale(
+        scale: _down ? 0.96 : 1,
+        duration: const Duration(milliseconds: 120),
+        child: Container(
+          height: 56,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            gradient: widget.filled
+                ? const LinearGradient(colors: _ember)
+                : null,
+            color: widget.filled ? null : Colors.white.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(20),
+            border: widget.filled
+                ? null
+                : Border.all(
+                    color: Colors.white.withValues(alpha: 0.5),
+                    width: 1.5,
+                  ),
+            boxShadow: widget.filled
+                ? [
+                    BoxShadow(
+                      color: _ember.last.withValues(alpha: 0.35),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ]
+                : null,
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              widget.label,
+              maxLines: 1,
+              style: const TextStyle(
+                fontFamily: 'MontserratArabic',
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

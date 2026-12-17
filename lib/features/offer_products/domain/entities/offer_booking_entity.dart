@@ -29,9 +29,15 @@ class OfferBookingEntity extends Equatable {
     this.contactPhone,
   });
 
-  String get title =>
-      (offerSnapshot['title'] ?? offerSnapshot['offerTitle'] ?? '')
-          .toString();
+  String get title {
+    final s = offerSnapshot;
+    final raw = s['title'] ??
+        s['offerTitle'] ??
+        s['name'] ??
+        s['offerName'] ??
+        '';
+    return raw.toString().trim();
+  }
 
   @override
   List<Object?> get props => [id, status, paymentStatus];

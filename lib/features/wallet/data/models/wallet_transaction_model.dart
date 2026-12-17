@@ -70,7 +70,7 @@ class WalletTransactionModel {
       reference: json['reference'] as String?,
       relatedBookingId: json['relatedBookingId'] as String?,
       failureReason: json['failureReason'] as String?,
-      createdAt: DateTime.parse(json['createdAt'] as String),
+      createdAt: DateTime.parse(json['createdAt'] as String).toLocal(),
     );
   }
 

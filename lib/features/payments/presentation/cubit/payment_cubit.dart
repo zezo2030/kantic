@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -6,6 +7,7 @@ import '../../../events/domain/entities/event_request_entity.dart';
 import '../../domain/entities/payment_entities.dart';
 import '../../domain/usecases/create_payment_intent_usecase.dart';
 import '../../domain/usecases/confirm_payment_usecase.dart';
+import '../../../../core/utils/user_error_message.dart';
 
 abstract class PaymentState {}
 
@@ -34,8 +36,6 @@ class PaymentCubit extends Cubit<PaymentState> {
 
   // مفاتيح Tap Payments من ملف TAP_TEST_CARDS.md
   // يجب أن يكون Public Key و Secret Key من نفس الحساب
-  static const String tapPublicKey = 'pk_test_uwXLKNceB0YZfmVD8xlITM2z';
-  static const String tapSecretKey = 'sk_test_f8P2NiAOd6xS4TVvICl1ryBn';
   bool _tapSessionActive = false;
   bool _paymentInProgress = false;
   Timer? _paymentStatusTimer;
@@ -44,6 +44,7 @@ class PaymentCubit extends Cubit<PaymentState> {
   String? _currentTripRequestId;
   String? _currentSubscriptionPurchaseId;
   String? _currentOfferBookingId;
+  String? _currentGiftOrderId;
   String? _currentPaymentId;
   String? _currentChargeId;
 
@@ -80,7 +81,7 @@ class PaymentCubit extends Cubit<PaymentState> {
         if (confirmResult.success) {
           emit(PaymentSuccess(confirmResult));
         } else {
-          emit(PaymentFailure('فشل تأكيد الدفع من المحفظة'));
+          emit(PaymentFailure('pay_err_wallet_confirm_failed'.tr()));
         }
         return;
       }
@@ -98,25 +99,25 @@ class PaymentCubit extends Cubit<PaymentState> {
           chargeId: intent.chargeId,
           paymentId: intent.paymentId,
           bookingId: booking.id,
-          amount: intent.amount ?? booking.totalPrice,
+          amount: intent.amount ?? booking.netPrice,
         );
 
         // بدء التحقق الدوري من حالة الدفع بعد بدء الدفع
         _startPaymentStatusPolling();
-      } else if (intent.paymentId.isNotEmpty && method == 'credit_card') {
+      } else if (_isClientHandledIntent(method, intent)) {
         // الواجهة تفتح Moyasar (بطاقة داخل التطبيق) مثل طلب الرحلة
         _paymentInProgress = false;
         return;
-      } else if (intent.paymentId.isNotEmpty && method == 'credit_card') {
+      } else if (_isClientHandledIntent(method, intent)) {
         _paymentInProgress = false;
         return;
       } else if (intent.paymentId.isNotEmpty) {
-        emit(PaymentFailure('لم يتم الحصول على رابط الدفع'));
+        emit(PaymentFailure('pay_err_no_payment_url'.tr()));
       } else {
-        emit(PaymentFailure('لم يتم الحصول على بيانات الدفع'));
+        emit(PaymentFailure('pay_err_no_payment_data'.tr()));
       }
     } catch (e) {
-      emit(PaymentFailure(e.toString()));
+      emit(PaymentFailure(userErrorMessage(e)));
     } finally {
       if (!_tapSessionActive) {
         _paymentInProgress = false;
@@ -152,7 +153,7 @@ class PaymentCubit extends Cubit<PaymentState> {
         if (confirmResult.success) {
           emit(PaymentSuccess(confirmResult));
         } else {
-          emit(PaymentFailure('فشل تأكيد الدفع من المحفظة'));
+          emit(PaymentFailure('pay_err_wallet_confirm_failed'.tr()));
         }
         return;
       }
@@ -175,16 +176,16 @@ class PaymentCubit extends Cubit<PaymentState> {
 
         // بدء التحقق الدوري من حالة الدفع بعد بدء الدفع
         _startEventRequestPaymentStatusPolling();
-      } else if (intent.paymentId.isNotEmpty && method == 'credit_card') {
+      } else if (_isClientHandledIntent(method, intent)) {
         _paymentInProgress = false;
         return;
       } else if (intent.paymentId.isNotEmpty) {
-        emit(PaymentFailure('لم يتم الحصول على رابط الدفع'));
+        emit(PaymentFailure('pay_err_no_payment_url'.tr()));
       } else {
-        emit(PaymentFailure('لم يتم الحصول على بيانات الدفع'));
+        emit(PaymentFailure('pay_err_no_payment_data'.tr()));
       }
     } catch (e) {
-      emit(PaymentFailure(e.toString()));
+      emit(PaymentFailure(userErrorMessage(e)));
     } finally {
       if (!_tapSessionActive) {
         _paymentInProgress = false;
@@ -222,7 +223,7 @@ class PaymentCubit extends Cubit<PaymentState> {
         if (confirmResult.success) {
           emit(PaymentSuccess(confirmResult));
         } else {
-          emit(PaymentFailure('فشل تأكيد الدفع من المحفظة'));
+          emit(PaymentFailure('pay_err_wallet_confirm_failed'.tr()));
         }
         return;
       }
@@ -244,17 +245,17 @@ class PaymentCubit extends Cubit<PaymentState> {
 
         // بدء التحقق الدوري من حالة الدفع بعد بدء الدفع
         _startTripRequestPaymentStatusPolling();
-      } else if (intent.paymentId.isNotEmpty && method == 'credit_card') {
+      } else if (_isClientHandledIntent(method, intent)) {
         // الباك إند لا يُرجع redirectUrl؛ الواجهة تفتح CreditCard (Moyasar) يدوياً
         _paymentInProgress = false;
         return;
       } else if (intent.paymentId.isNotEmpty) {
-        emit(PaymentFailure('لم يتم الحصول على رابط الدفع'));
+        emit(PaymentFailure('pay_err_no_payment_url'.tr()));
       } else {
-        emit(PaymentFailure('لم يتم الحصول على بيانات الدفع'));
+        emit(PaymentFailure('pay_err_no_payment_data'.tr()));
       }
     } catch (e) {
-      emit(PaymentFailure(e.toString()));
+      emit(PaymentFailure(userErrorMessage(e)));
     } finally {
       if (!_tapSessionActive) {
         _paymentInProgress = false;
@@ -286,7 +287,7 @@ class PaymentCubit extends Cubit<PaymentState> {
         if (confirmResult.success) {
           emit(PaymentSuccess(confirmResult));
         } else {
-          emit(PaymentFailure('فشل تأكيد الدفع من المحفظة'));
+          emit(PaymentFailure('pay_err_wallet_confirm_failed'.tr()));
         }
         return;
       }
@@ -298,19 +299,21 @@ class PaymentCubit extends Cubit<PaymentState> {
           redirectUrl: intent.redirectUrl!,
           chargeId: intent.chargeId,
           paymentId: intent.paymentId,
-          amount: intent.amount ?? amount,
+          // نعتمد المبلغ المتفق عليه من شاشة المراجعة (المخفّض بعد الكوبون)
+          // بدلاً من intent.amount الذي قد يرجع السعر الأصلي للاشتراك.
+          amount: amount,
         );
         _startSubscriptionPaymentPolling();
-      } else if (intent.paymentId.isNotEmpty && method == 'credit_card') {
+      } else if (_isClientHandledIntent(method, intent)) {
         _paymentInProgress = false;
         return;
       } else if (intent.paymentId.isNotEmpty) {
-        emit(PaymentFailure('لم يتم الحصول على رابط الدفع'));
+        emit(PaymentFailure('pay_err_no_payment_url'.tr()));
       } else {
-        emit(PaymentFailure('لم يتم الحصول على بيانات الدفع'));
+        emit(PaymentFailure('pay_err_no_payment_data'.tr()));
       }
     } catch (e) {
-      emit(PaymentFailure(e.toString()));
+      emit(PaymentFailure(userErrorMessage(e)));
     } finally {
       if (!_tapSessionActive) {
         _paymentInProgress = false;
@@ -342,7 +345,7 @@ class PaymentCubit extends Cubit<PaymentState> {
         if (confirmResult.success) {
           emit(PaymentSuccess(confirmResult));
         } else {
-          emit(PaymentFailure('فشل تأكيد الدفع من المحفظة'));
+          emit(PaymentFailure('pay_err_wallet_confirm_failed'.tr()));
         }
         return;
       }
@@ -357,16 +360,71 @@ class PaymentCubit extends Cubit<PaymentState> {
           amount: intent.amount ?? amount,
         );
         _startOfferBookingPaymentPolling();
-      } else if (intent.paymentId.isNotEmpty && method == 'credit_card') {
+      } else if (_isClientHandledIntent(method, intent)) {
         _paymentInProgress = false;
         return;
       } else if (intent.paymentId.isNotEmpty) {
-        emit(PaymentFailure('لم يتم الحصول على رابط الدفع'));
+        emit(PaymentFailure('pay_err_no_payment_url'.tr()));
       } else {
-        emit(PaymentFailure('لم يتم الحصول على بيانات الدفع'));
+        emit(PaymentFailure('pay_err_no_payment_data'.tr()));
       }
     } catch (e) {
-      emit(PaymentFailure(e.toString()));
+      emit(PaymentFailure(userErrorMessage(e)));
+    } finally {
+      if (!_tapSessionActive) {
+        _paymentInProgress = false;
+      }
+    }
+  }
+
+  Future<void> payForGiftOrder({
+    required String giftOrderId,
+    required double amount,
+    String method = 'credit_card',
+  }) async {
+    if (_paymentInProgress) return;
+    _paymentInProgress = true;
+    emit(PaymentLoading());
+    try {
+      final intent = await createIntentUseCase(
+        giftOrderId: giftOrderId,
+        method: method,
+      );
+      emit(PaymentIntentCreated(intent));
+      if (method == 'wallet') {
+        final confirmResult = await confirmPaymentUseCase(
+          giftOrderId: giftOrderId,
+          paymentId: intent.paymentId,
+          chargeId: intent.chargeId,
+        );
+        if (confirmResult.success) {
+          emit(PaymentSuccess(confirmResult));
+        } else {
+          emit(PaymentFailure('pay_err_gift_wallet_confirm_failed'.tr()));
+        }
+        return;
+      }
+      if (intent.redirectUrl != null && intent.redirectUrl!.isNotEmpty) {
+        _currentGiftOrderId = giftOrderId;
+        _currentPaymentId = intent.paymentId;
+        _currentChargeId = intent.chargeId;
+        await _processPaymentWithTapCheckout(
+          redirectUrl: intent.redirectUrl!,
+          chargeId: intent.chargeId,
+          paymentId: intent.paymentId,
+          amount: intent.amount ?? amount,
+        );
+        _startGiftOrderPaymentPolling();
+      } else if (_isClientHandledIntent(method, intent)) {
+        _paymentInProgress = false;
+        return;
+      } else if (intent.paymentId.isNotEmpty) {
+        emit(PaymentFailure('pay_err_no_payment_url'.tr()));
+      } else {
+        emit(PaymentFailure('pay_err_no_payment_data'.tr()));
+      }
+    } catch (e) {
+      emit(PaymentFailure(userErrorMessage(e)));
     } finally {
       if (!_tapSessionActive) {
         _paymentInProgress = false;
@@ -405,7 +463,7 @@ class PaymentCubit extends Cubit<PaymentState> {
           _paymentStatusTimer = null;
           _tapSessionActive = false;
           _paymentInProgress = false;
-          emit(PaymentFailure('انتهت مهلة التحقق من حالة الدفع'));
+          emit(PaymentFailure('pay_err_status_timeout'.tr()));
           _currentSubscriptionPurchaseId = null;
           _currentPaymentId = null;
           _currentChargeId = null;
@@ -416,7 +474,7 @@ class PaymentCubit extends Cubit<PaymentState> {
           _paymentStatusTimer = null;
           _tapSessionActive = false;
           _paymentInProgress = false;
-          emit(PaymentFailure('خطأ في التحقق من حالة الدفع'));
+          emit(PaymentFailure('pay_err_status_check'.tr()));
           _currentSubscriptionPurchaseId = null;
           _currentPaymentId = null;
           _currentChargeId = null;
@@ -456,7 +514,7 @@ class PaymentCubit extends Cubit<PaymentState> {
           _paymentStatusTimer = null;
           _tapSessionActive = false;
           _paymentInProgress = false;
-          emit(PaymentFailure('انتهت مهلة التحقق من حالة الدفع'));
+          emit(PaymentFailure('pay_err_status_timeout'.tr()));
           _currentOfferBookingId = null;
           _currentPaymentId = null;
           _currentChargeId = null;
@@ -467,7 +525,7 @@ class PaymentCubit extends Cubit<PaymentState> {
           _paymentStatusTimer = null;
           _tapSessionActive = false;
           _paymentInProgress = false;
-          emit(PaymentFailure('خطأ في التحقق من حالة الدفع'));
+          emit(PaymentFailure('pay_err_status_check'.tr()));
           _currentOfferBookingId = null;
           _currentPaymentId = null;
           _currentChargeId = null;
@@ -476,7 +534,65 @@ class PaymentCubit extends Cubit<PaymentState> {
     });
   }
 
+  void _startGiftOrderPaymentPolling() {
+    _paymentStatusTimer?.cancel();
+    int attempts = 0;
+    const maxAttempts = 60;
+    const pollingInterval = Duration(seconds: 8);
+    _paymentStatusTimer = Timer.periodic(pollingInterval, (timer) async {
+      attempts++;
+      if (_currentGiftOrderId == null || _currentPaymentId == null) {
+        timer.cancel();
+        return;
+      }
+      try {
+        final confirmResult = await confirmPaymentUseCase(
+          giftOrderId: _currentGiftOrderId!,
+          paymentId: _currentPaymentId!,
+          chargeId: _currentChargeId,
+        );
+        if (confirmResult.success) {
+          timer.cancel();
+          _paymentStatusTimer = null;
+          _tapSessionActive = false;
+          _paymentInProgress = false;
+          emit(PaymentSuccess(confirmResult));
+          _currentGiftOrderId = null;
+          _currentPaymentId = null;
+          _currentChargeId = null;
+        } else if (attempts >= maxAttempts) {
+          timer.cancel();
+          _paymentStatusTimer = null;
+          _tapSessionActive = false;
+          _paymentInProgress = false;
+          emit(PaymentFailure('pay_err_status_timeout'.tr()));
+          _currentGiftOrderId = null;
+          _currentPaymentId = null;
+          _currentChargeId = null;
+        }
+      } catch (e) {
+        if (attempts >= maxAttempts) {
+          timer.cancel();
+          _paymentStatusTimer = null;
+          _tapSessionActive = false;
+          _paymentInProgress = false;
+          emit(PaymentFailure('pay_err_status_check'.tr()));
+          _currentGiftOrderId = null;
+          _currentPaymentId = null;
+          _currentChargeId = null;
+        }
+      }
+    });
+  }
+
   /// بدء التحقق الدوري من حالة الدفع بعد بدء الدفع
+  bool _isClientHandledIntent(String method, PaymentIntentEntity intent) {
+    if (intent.paymentId.isEmpty) {
+      return false;
+    }
+    return method == 'credit_card' || intent.isEmbeddedWalletFlow;
+  }
+
   void _startPaymentStatusPolling() {
     // إلغاء أي timer سابق
     _paymentStatusTimer?.cancel();
@@ -519,7 +635,7 @@ class PaymentCubit extends Cubit<PaymentState> {
           _paymentInProgress = false;
           emit(
             PaymentFailure(
-              'انتهت مهلة التحقق من حالة الدفع. يرجى التحقق يدوياً',
+              'pay_err_status_timeout_manual'.tr(),
             ),
           );
 
@@ -545,7 +661,7 @@ class PaymentCubit extends Cubit<PaymentState> {
             _paymentInProgress = false;
             emit(
               PaymentFailure(
-                'انتهت مهلة التحقق من حالة الدفع. يرجى التحقق يدوياً من حالة الدفع.',
+                'pay_err_status_timeout_manual'.tr(),
               ),
             );
 
@@ -561,7 +677,7 @@ class PaymentCubit extends Cubit<PaymentState> {
             _paymentStatusTimer = null;
             _tapSessionActive = false;
             _paymentInProgress = false;
-            emit(PaymentFailure('خطأ في التحقق من حالة الدفع: $e'));
+            emit(PaymentFailure('pay_err_status_check_detail'.tr(namedArgs: {'error': '$e'})));
 
             // تنظيف
             _currentBookingId = null;
@@ -601,14 +717,14 @@ class PaymentCubit extends Cubit<PaymentState> {
 
       if (!opened) {
         _tapSessionActive = false;
-        emit(PaymentFailure('فشل فتح صفحة الدفع'));
+        emit(PaymentFailure('pay_err_open_page_failed'.tr()));
       }
       // إذا تم فتح الصفحة بنجاح، سيتم التحقق من حالة الدفع عبر polling
     } catch (e) {
       _tapSessionActive = false;
       _paymentInProgress = false;
 
-      String errorMessage = 'خطأ في تشغيل واجهة الدفع: $e';
+      String errorMessage = 'pay_err_launch_detail'.tr(namedArgs: {'error': '$e'});
       emit(PaymentFailure(errorMessage));
     }
   }
@@ -678,7 +794,7 @@ class PaymentCubit extends Cubit<PaymentState> {
           _paymentInProgress = false;
           emit(
             PaymentFailure(
-              'انتهت مهلة التحقق من حالة الدفع. يرجى التحقق يدوياً',
+              'pay_err_status_timeout_manual'.tr(),
             ),
           );
 
@@ -693,7 +809,7 @@ class PaymentCubit extends Cubit<PaymentState> {
           _paymentStatusTimer = null;
           _tapSessionActive = false;
           _paymentInProgress = false;
-          emit(PaymentFailure('خطأ في التحقق من حالة الدفع'));
+          emit(PaymentFailure('pay_err_status_check'.tr()));
         }
       }
     });
@@ -741,7 +857,7 @@ class PaymentCubit extends Cubit<PaymentState> {
           _paymentInProgress = false;
           emit(
             PaymentFailure(
-              'انتهت مهلة التحقق من حالة الدفع. يرجى التحقق يدوياً',
+              'pay_err_status_timeout_manual'.tr(),
             ),
           );
 
@@ -756,10 +872,30 @@ class PaymentCubit extends Cubit<PaymentState> {
           _paymentStatusTimer = null;
           _tapSessionActive = false;
           _paymentInProgress = false;
-          emit(PaymentFailure('خطأ في التحقق من حالة الدفع'));
+          emit(PaymentFailure('pay_err_status_check'.tr()));
         }
       }
     });
+  }
+
+  /// Clears polling/Tap session flags and emits [PaymentInitial] so a full-screen
+  /// status check (e.g. [PaymentSuccessPage]) does not inherit a stale [PaymentSuccess].
+  void resetForFreshStatusCheck() {
+    _paymentStatusTimer?.cancel();
+    _paymentStatusTimer = null;
+    _tapSessionActive = false;
+    _paymentInProgress = false;
+    _currentBookingId = null;
+    _currentEventRequestId = null;
+    _currentTripRequestId = null;
+    _currentSubscriptionPurchaseId = null;
+    _currentOfferBookingId = null;
+    _currentGiftOrderId = null;
+    _currentPaymentId = null;
+    _currentChargeId = null;
+    if (!isClosed) {
+      emit(PaymentInitial());
+    }
   }
 
   /// التحقق من حالة الدفع
@@ -769,6 +905,7 @@ class PaymentCubit extends Cubit<PaymentState> {
     String? tripRequestId,
     String? subscriptionPurchaseId,
     String? offerBookingId,
+    String? giftOrderId,
     required String paymentId,
     String? chargeId,
   }) async {
@@ -779,6 +916,7 @@ class PaymentCubit extends Cubit<PaymentState> {
         tripRequestId: tripRequestId,
         subscriptionPurchaseId: subscriptionPurchaseId,
         offerBookingId: offerBookingId,
+        giftOrderId: giftOrderId,
         paymentId: paymentId,
         chargeId: chargeId,
       );
@@ -786,10 +924,10 @@ class PaymentCubit extends Cubit<PaymentState> {
       if (confirmResult.success) {
         emit(PaymentSuccess(confirmResult));
       } else {
-        emit(PaymentFailure('لم يتم إتمام عملية الدفع بعد'));
+        emit(PaymentFailure('pay_err_not_completed_yet'.tr()));
       }
     } catch (e) {
-      emit(PaymentFailure('خطأ في التحقق من حالة الدفع: $e'));
+      emit(PaymentFailure('pay_err_status_check_detail'.tr(namedArgs: {'error': '$e'})));
     }
   }
 

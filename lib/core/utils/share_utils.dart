@@ -44,3 +44,29 @@ Future<void> shareTicketQrPreferWhatsApp({
     );
   }
 }
+
+Future<void> shareGiftInviteViaWhatsApp({
+  required BuildContext context,
+  required String phone,
+  required String text,
+}) async {
+  final normalizedPhone = phone.replaceAll(RegExp(r'[^0-9]'), '');
+  final encodedText = Uri.encodeComponent(text);
+  final whatsappUri = Uri.parse(
+    'whatsapp://send?phone=$normalizedPhone&text=$encodedText',
+  );
+
+  try {
+    if (await canLaunchUrl(whatsappUri)) {
+      await launchUrl(whatsappUri, mode: LaunchMode.externalApplication);
+      return;
+    }
+
+    await Share.share(text);
+  } catch (_) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(tr('error_occurred'))),
+    );
+  }
+}

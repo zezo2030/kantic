@@ -12,6 +12,7 @@ class HomeDataEntity extends Equatable {
   final List<BranchEntity> featuredBranches;
   final List<ActivityEntity> activities;
   final List<OrganizingBranchEntity> organizingBranches;
+  final String? organizingBranchesWhatsappPhone;
   final IntroVideoEntity? introVideo;
 
   const HomeDataEntity({
@@ -20,10 +21,11 @@ class HomeDataEntity extends Equatable {
     required this.featuredBranches,
     required this.activities,
     required this.organizingBranches,
+    this.organizingBranchesWhatsappPhone,
     this.introVideo,
   });
 
   @override
   List<Object?> get props =>
-      [banners, offers, featuredBranches, activities, organizingBranches, introVideo];
+      [banners, offers, featuredBranches, activities, organizingBranches, organizingBranchesWhatsappPhone, introVideo];
 }

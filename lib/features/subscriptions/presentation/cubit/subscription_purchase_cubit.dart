@@ -58,10 +58,10 @@ class SubscriptionPurchaseCubit extends Cubit<SubscriptionPurchaseState> {
     required this.createUseCase,
   }) : super(SubscriptionPurchaseInitial());
 
-  Future<void> fetchQuote(String planId) async {
+  Future<void> fetchQuote(String planId, {String? couponCode}) async {
     emit(SubscriptionPurchaseLoading());
     try {
-      final q = await quoteUseCase(planId);
+      final q = await quoteUseCase(planId, couponCode: couponCode);
       emit(SubscriptionPurchaseQuoteReady(q));
     } catch (e) {
       if (_isAlreadyActiveConflict(e)) {
@@ -75,12 +75,18 @@ class SubscriptionPurchaseCubit extends Cubit<SubscriptionPurchaseState> {
   Future<void> submitPurchase({
     required String planId,
     required bool acceptedTerms,
+    required String holderName,
+    required String holderImageUrl,
+    String? couponCode,
   }) async {
     emit(SubscriptionPurchaseLoading());
     try {
       final r = await createUseCase(
         subscriptionPlanId: planId,
         acceptedTerms: acceptedTerms,
+        holderName: holderName,
+        holderImageUrl: holderImageUrl,
+        couponCode: couponCode,
       );
       emit(SubscriptionPurchaseCreated(r));
     } catch (e) {

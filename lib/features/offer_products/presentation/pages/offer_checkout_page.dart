@@ -1,12 +1,15 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:iconsax/iconsax.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/wallet_amount_format.dart';
+import '../../../../core/widgets/coupon_field.dart';
+import '../../../../core/widgets/reward_offer.dart';
+import '../../../../core/widgets/playful_backdrop.dart';
 import '../../../auth/di/auth_injection.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
@@ -19,6 +22,28 @@ import '../cubit/offer_booking_cubit.dart';
 import 'my_offer_bookings_page.dart';
 import 'offer_booking_details_page.dart';
 import 'offer_moyasar_payment_page.dart';
+import '../../../payments/presentation/pages/payment_success_page.dart';
+
+const _ember = [Color(0xFFFF8A00), Color(0xFFE10000)];
+const _cream = kPlayfulCream;
+const _peach = Color(0xFFFFE3C7);
+const _ink = Color(0xFF2B1A0E);
+const _brown = Color(0xFF8A6A4A);
+const _sun = Color(0xFFFFC23D);
+const _green = Color(0xFF2E9E5B);
+
+TextStyle _txt(
+  double size,
+  FontWeight weight, {
+  Color color = _ink,
+  double? height,
+}) => TextStyle(
+  fontFamily: 'MontserratArabic',
+  fontSize: size,
+  fontWeight: weight,
+  color: color,
+  height: height,
+);
 
 class OfferCheckoutPage extends StatefulWidget {
   final OfferProductModel product;
@@ -30,15 +55,22 @@ class OfferCheckoutPage extends StatefulWidget {
 }
 
 class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
+  static const int _maxQuantity = 20;
+
   bool _accepted = false;
   bool _isQuoteLoading = true;
   bool _isSubmitting = false;
+  bool _isRefreshingQuote = false;
   bool _hasConflict = false;
   Map<String, dynamic>? _quote;
   String? _quoteErrorMessage;
   String? _latestCreatedBookingId;
+  String? _latestCreatedPaymentId;
   String _selectedPaymentMethod = 'credit_card';
+  String? _couponCode;
+  int _quantity = 1;
   final TextEditingController _phone = TextEditingController();
+  final Map<String, int> _selectedAddOnQtyById = {};
 
   @override
   void dispose() {
@@ -53,414 +85,608 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) =>
-              sl<OfferBookingCubit>()
-                ..fetchQuote(offerProductId: widget.product.id),
+          create: (_) => sl<OfferBookingCubit>()
+            ..fetchQuote(
+              offerProductId: widget.product.id,
+              quantity: _quantity,
+            ),
         ),
         BlocProvider.value(value: payments_di.sl<PaymentCubit>()),
       ],
       child: Builder(
-        builder: (context) => Scaffold(
-          backgroundColor: AppColors.luxurySurfaceVariant,
-          appBar: AppBar(title: Text('offer_checkout'.tr())),
-          body: MultiBlocListener(
-            listeners: [
-              BlocListener<PaymentCubit, PaymentState>(
-                listener: (context, state) async {
-                  if (state is PaymentSuccess) {
-                    Navigator.pushAndRemoveUntil(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const MyOfferBookingsPage(),
-                      ),
-                      (route) => route.isFirst,
-                    );
-                  } else if (state is PaymentIntentCreated) {
-                    if (_selectedPaymentMethod == 'wallet') {
-                      return;
-                    }
-
-                    final redirect = state.intent.redirectUrl;
-                    if (redirect != null && redirect.isNotEmpty) {
-                      return;
-                    }
-
-                    final bookingId = _latestCreatedBookingId;
-                    if (bookingId == null || bookingId.isEmpty) {
-                      return;
-                    }
-
-                    final paid = await Navigator.of(context).push<bool>(
-                      MaterialPageRoute<bool>(
-                        builder: (_) => OfferMoyasarPaymentPage(
-                          offerBookingId: bookingId,
-                          paymentId: state.intent.paymentId,
-                          amount: state.intent.amount ?? _quoteTotal,
-                        ),
-                      ),
-                    );
-
-                    if (!context.mounted) return;
-                    if (paid == true) {
+        builder: (context) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.dark,
+          child: Scaffold(
+            backgroundColor: _cream,
+            body: MultiBlocListener(
+              listeners: [
+                BlocListener<PaymentCubit, PaymentState>(
+                  listener: (context, state) async {
+                    if (state is PaymentSuccess) {
+                      if (ModalRoute.of(context)?.isCurrent != true) return;
                       Navigator.pushAndRemoveUntil(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const MyOfferBookingsPage(),
+                          builder: (_) => PaymentSuccessPage(
+                            paymentId:
+                                state.result.transactionId ??
+                                _latestCreatedPaymentId ??
+                                '',
+                            offerBookingId: _latestCreatedBookingId,
+                          ),
                         ),
                         (route) => route.isFirst,
                       );
-                    }
-                  } else if (state is PaymentFailure) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(state.message)),
-                    );
-                  }
-                },
-              ),
-              BlocListener<OfferBookingCubit, OfferBookingFlowState>(
-                listener: (context, state) {
-                  if (state is OfferBookingFlowQuoteReady) {
-                    setState(() {
-                      _quote = state.quote;
-                      _isQuoteLoading = false;
-                      _isSubmitting = false;
-                      _hasConflict = false;
-                      _quoteErrorMessage = null;
-                    });
-                  }
+                    } else if (state is PaymentIntentCreated) {
+                      _latestCreatedPaymentId = state.intent.paymentId;
+                      if (_selectedPaymentMethod == 'wallet') {
+                        return;
+                      }
 
-                  if (state is OfferBookingFlowLoading && _quote != null) {
-                    setState(() => _isSubmitting = true);
-                  }
+                      final redirect = state.intent.redirectUrl;
+                      if (redirect != null && redirect.isNotEmpty) {
+                        return;
+                      }
 
-                  if (state is OfferBookingFlowConflict) {
-                    setState(() {
-                      _isQuoteLoading = false;
-                      _isSubmitting = false;
-                      _hasConflict = true;
-                      _quoteErrorMessage = state.message;
-                    });
-                  }
+                      final bookingId = _latestCreatedBookingId;
+                      if (bookingId == null || bookingId.isEmpty) {
+                        return;
+                      }
 
-                  if (state is OfferBookingFlowCreated) {
-                    setState(() => _isSubmitting = false);
-                    final result = state.result;
-                    final paymentRequired =
-                        result['paymentRequired'] == true ||
-                            (result['paymentStatus']?.toString().toLowerCase() !=
-                                'paid');
-                    final bookingId = result['id']?.toString() ?? '';
-                    _latestCreatedBookingId = bookingId;
-
-                    if (!paymentRequired && bookingId.isNotEmpty) {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              OfferBookingDetailsPage(bookingId: bookingId),
+                      final paid = await Navigator.of(context).push<bool>(
+                        MaterialPageRoute<bool>(
+                          builder: (_) => OfferMoyasarPaymentPage(
+                            offerBookingId: bookingId,
+                            paymentId: state.intent.paymentId,
+                            amount: state.intent.amount ?? _quoteTotal,
+                          ),
                         ),
                       );
-                      return;
-                    }
 
-                    if (bookingId.isNotEmpty) {
-                      _showPaymentMethodSheet(context, bookingId);
-                    }
-                  }
-
-                  if (state is OfferBookingFlowError) {
-                    setState(() {
-                      _isQuoteLoading = false;
-                      _isSubmitting = false;
-                      _quoteErrorMessage = state.message;
-                    });
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(state.message)),
-                    );
-                  }
-                },
-              ),
-            ],
-            child: _isQuoteLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _hasConflict
-                    ? _buildConflictState(context)
-                    : _quote == null
-                        ? _buildQuoteErrorState(context)
-                        : Stack(
-                            children: [
-                              SafeArea(
-                                child: Column(
-                                  children: [
-                                    Expanded(
-                                      child: SingleChildScrollView(
-                                        padding: const EdgeInsets.fromLTRB(
-                                          16, 12, 16, 140,
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          children: [
-                                            _buildHeroCard(context),
-                                            const SizedBox(height: 16),
-                                            _buildDetailsCard(context),
-                                            const SizedBox(height: 16),
-                                            _buildBillingCard(context),
-                                            const SizedBox(height: 16),
-                                            _buildPhoneCard(context),
-                                            const SizedBox(height: 16),
-                                            _buildTermsCard(context),
-                                            const SizedBox(height: 16),
-                                            _buildAcceptanceCard(context),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              _buildBottomActionBar(context),
-                              if (_isSubmitting)
-                                const ColoredBox(
-                                  color: Color(0x33000000),
-                                  child: Center(
-                                      child: CircularProgressIndicator()),
-                                ),
-                            ],
+                      if (!context.mounted) return;
+                      if (paid == true) {
+                        Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => PaymentSuccessPage(
+                              paymentId: state.intent.paymentId,
+                              offerBookingId: bookingId,
+                            ),
                           ),
+                          (route) => route.isFirst,
+                        );
+                      }
+                    } else if (state is PaymentFailure) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(state.message)));
+                    }
+                  },
+                ),
+                BlocListener<OfferBookingCubit, OfferBookingFlowState>(
+                  listener: (context, state) {
+                    if (state is OfferBookingFlowQuoteReady) {
+                      setState(() {
+                        _quote = state.quote;
+                        _isQuoteLoading = false;
+                        _isSubmitting = false;
+                        _isRefreshingQuote = false;
+                        _hasConflict = false;
+                        _quoteErrorMessage = null;
+                      });
+                    }
+
+                    if (state is OfferBookingFlowLoading &&
+                        _quote != null &&
+                        !_isRefreshingQuote) {
+                      setState(() => _isSubmitting = true);
+                    }
+
+                    if (state is OfferBookingFlowConflict) {
+                      setState(() {
+                        _isQuoteLoading = false;
+                        _isSubmitting = false;
+                        _isRefreshingQuote = false;
+                        _hasConflict = true;
+                        _quoteErrorMessage = state.message;
+                      });
+                    }
+
+                    if (state is OfferBookingFlowCreated) {
+                      setState(() {
+                        _isSubmitting = false;
+                        _isRefreshingQuote = false;
+                      });
+                      final result = state.result;
+                      final paymentRequired =
+                          result['paymentRequired'] == true ||
+                          (result['paymentStatus']?.toString().toLowerCase() !=
+                              'paid');
+                      final bookingId = result['id']?.toString() ?? '';
+                      _latestCreatedBookingId = bookingId;
+
+                      if (!paymentRequired && bookingId.isNotEmpty) {
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                OfferBookingDetailsPage(bookingId: bookingId),
+                          ),
+                        );
+                        return;
+                      }
+
+                      if (bookingId.isNotEmpty) {
+                        _showPaymentMethodSheet(context, bookingId);
+                      }
+                    }
+
+                    if (state is OfferBookingFlowError) {
+                      setState(() {
+                        _isQuoteLoading = false;
+                        _isSubmitting = false;
+                        _isRefreshingQuote = false;
+                        _quoteErrorMessage = state.message;
+                      });
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(state.message)));
+                    }
+                  },
+                ),
+              ],
+              child: SafeArea(
+                bottom: false,
+                child: Column(
+                  children: [
+                    _buildTopBar(context),
+                    Expanded(child: _buildContent(context)),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildHeroCard(BuildContext context) {
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: AppColors.primaryGradient,
-        borderRadius: BorderRadius.circular(32),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.deepRed.withOpacity(0.18),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildHeaderBadge(
-                  icon: _isTicket ? Iconsax.ticket : Iconsax.clock,
-                  label: _isTicket ? 'ticket'.tr() : 'hours'.tr(),
-                  color: Colors.white,
-                ),
-                if (widget.product.isGiftable)
-                  _buildHeaderBadge(
-                    icon: Iconsax.gift,
-                    label: 'subscription_giftable'.tr(),
-                    color: AppColors.luxuryGold,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            Text(
-              widget.product.title,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 26,
-                    height: 1.2,
-                  ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'offer_checkout_subtitle'.tr(),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withOpacity(0.9),
-                    height: 1.5,
-                  ),
-            ),
-            const SizedBox(height: 28),
+  Widget _buildContent(BuildContext context) {
+    if (_isQuoteLoading) return _buildLoadingState();
+    if (_hasConflict) return _buildConflictState(context);
+    if (_quote == null) return _buildQuoteErrorState(context);
 
-            // Price Section
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white.withOpacity(0.1)),
+    return Stack(
+      children: [
+        SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 150),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildBasket(context),
+              if (widget.product.includedAddOns.isNotEmpty) ...[
+                const SizedBox(height: 22),
+                _buildOfferAddOnsCard(context),
+              ],
+              const SizedBox(height: 22),
+              _buildBillingCard(context),
+              const SizedBox(height: 16),
+              _buildCouponCard(context),
+              const SizedBox(height: 16),
+              RewardChoiceCard(
+                branchId: widget.product.branchId,
+                productType: 'offer',
+                productId: widget.product.id,
+                quantity: _quantity,
+                amount: _quoteTotal,
+                enabled: !_isSubmitting,
               ),
-              child: Row(
+              const SizedBox(height: 16),
+              _buildPhoneCard(context),
+              const SizedBox(height: 16),
+              _buildTermsCard(context),
+              const SizedBox(height: 12),
+              _buildAcceptanceCard(context),
+            ],
+          ),
+        ),
+        _buildBottomActionBar(context),
+        if (_isSubmitting)
+          ColoredBox(
+            color: _cream.withValues(alpha: 0.7),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'offer_due_today'.tr().toUpperCase(),
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white54,
-                          letterSpacing: 1.2,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _formatCurrency(_quoteTotal, _currency),
-                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                            ),
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.primaryRed, AppColors.primaryOrange],
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Icon(Iconsax.card_tick, color: Colors.white, size: 24),
-                  ),
+                  const Text('🧺', style: TextStyle(fontSize: 46))
+                      .animate(onPlay: (c) => c.repeat(reverse: true))
+                      .moveY(begin: -6, end: 4, duration: 500.ms),
+                  const SizedBox(height: 12),
+                  CircularProgressIndicator(color: _ember.last),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+          ),
+      ],
+    );
+  }
 
-            // Metrics Layout
-            Row(
-              children: [
-                Expanded(
-                  child: _buildHeroMetric(
-                    context,
-                    icon: _isTicket ? Iconsax.ticket : Iconsax.clock,
-                    label: 'type'.tr(),
-                    value: _isTicket ? 'ticket'.tr() : 'hours'.tr(),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildHeroMetric(
-                    context,
-                    icon: Iconsax.money,
-                    label: 'price'.tr(),
-                    value: _formatCurrency(widget.product.price, widget.product.currency),
-                  ),
-                ),
-              ],
+  Widget _buildTopBar(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _peach, width: 1.5),
+              ),
+              child: const Icon(
+                Icons.arrow_back_rounded,
+                color: _ink,
+                size: 20,
+              ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              'offer_checkout'.tr(),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: _txt(22, FontWeight.w900),
+            ),
+          ),
+          const Text('🛒', style: TextStyle(fontSize: 28))
+              .animate(onPlay: (c) => c.repeat(reverse: true))
+              .rotate(begin: -0.05, end: 0.05, duration: 900.ms),
+        ],
       ),
     );
   }
 
+  /// The basket: a woven card with a handle; the offer and every selected
+  /// add-on drop into it as items.
+  Widget _buildBasket(BuildContext blocContext) {
+    final p = widget.product;
+    final unit = p.price;
+    final selectedAddOns = p.includedAddOns.where((a) {
+      final id = _offerAddOnId(a);
+      return id != null && (_selectedAddOnQtyById[id] ?? 0) > 0;
+    }).toList();
 
-  Widget _buildDetailsCard(BuildContext context) {
-    final items = <Widget>[];
-
-    if (widget.product.offerCategory == 'ticket_based' &&
-        widget.product.ticketConfig != null) {
-      final tc = widget.product.ticketConfig!;
-      if (tc['ticketCount'] != null) {
-        items.add(_buildInfoTile(
-          context,
-          icon: Iconsax.ticket,
-          title: 'ticket_count'.tr(),
-          value: '${tc['ticketCount']}',
-        ));
-      }
-    }
-
-    if (widget.product.offerCategory == 'hour_based' &&
-        widget.product.hoursConfig != null) {
-      final hc = widget.product.hoursConfig!;
-      if (hc['totalHours'] != null) {
-        items.add(_buildInfoTile(
-          context,
-          icon: Iconsax.clock,
-          title: 'subscriptions_total_hours'.tr(),
-          value: '${hc['totalHours']} ${'hours'.tr()}',
-        ));
-      }
-    }
-
-    if (widget.product.includedAddOns.isNotEmpty) {
-      items.add(_buildInfoTile(
-        context,
-        icon: Iconsax.add_circle,
-        title: 'add_ons'.tr(),
-        value: '${widget.product.includedAddOns.length} ${'items'.tr()}',
-        isLast: true,
-      ));
-    }
-
-    if (items.isEmpty) {
-      items.add(_buildInfoTile(
-        context,
-        icon: Iconsax.info_circle,
-        title: 'offer_type'.tr(),
-        value: _isTicket ? 'ticket'.tr() : 'hours'.tr(),
-        isLast: true,
-      ));
-    }
-
-    return _buildSurfaceCard(
-      context,
-      title: 'offer_summary'.tr(),
-      subtitle: 'offer_summary_hint'.tr(),
-      child: Column(
-        children: [
-          ...items,
-          if ((widget.product.description ?? '').trim().isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.greyLight,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Text(
-                widget.product.description!.trim(),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                      height: 1.5,
-                    ),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Basket handle.
+        SizedBox(height: 34, child: CustomPaint(painter: _HandlePainter())),
+        Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(18),
+              bottom: Radius.circular(30),
             ),
-          ],
-        ],
+            border: Border.all(color: _peach, width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: _brown.withValues(alpha: 0.13),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: CustomPaint(
+            painter: _WeavePainter(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Ember rim of the basket.
+                Container(
+                  height: 10,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(colors: _ember),
+                  ),
+                ),
+                if (_isRefreshingQuote)
+                  LinearProgressIndicator(
+                    minHeight: 2,
+                    color: _ember.first,
+                    backgroundColor: _peach,
+                  )
+                else
+                  const SizedBox(height: 2),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            'offer_summary'.tr(),
+                            style: _txt(15, FontWeight.w900),
+                          ),
+                          const Spacer(),
+                          _Pill(
+                            text: '🧺 ${_basketCount()}',
+                            color: _ember.last,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      _BasketItem(
+                        emoji: _isTicket ? '🎟️' : '⏰',
+                        title: p.title,
+                        subtitle: p.canRepeatInSameOrder
+                            ? '${_formatCurrency(unit, _currency)} × $_quantity'
+                            : _formatCurrency(unit, _currency),
+                        price: _formatCurrency(unit * _quantity, _currency),
+                        trailing: p.canRepeatInSameOrder
+                            ? _Stepper(
+                                value: _quantity,
+                                canDec: !_isRefreshingQuote && _quantity > 1,
+                                canInc:
+                                    !_isRefreshingQuote &&
+                                    _quantity < _maxQuantity,
+                                onDec: () =>
+                                    _changeQuantity(blocContext, _quantity - 1),
+                                onInc: () =>
+                                    _changeQuantity(blocContext, _quantity + 1),
+                              )
+                            : null,
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(spacing: 6, runSpacing: 6, children: _buildFacts()),
+                      for (final addOn in selectedAddOns)
+                        _buildBasketAddOn(blocContext, addOn),
+                      if ((p.description ?? '').trim().isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: _cream,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Text(
+                            p.description!.trim(),
+                            style: _txt(
+                              12.5,
+                              FontWeight.w500,
+                              color: _brown,
+                              height: 1.6,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    ).animate().fadeIn(duration: 300.ms).slideY(begin: 0.05, end: 0);
+  }
+
+  int _basketCount() =>
+      _quantity +
+      _selectedAddOnQtyById.values.fold<int>(0, (s, q) => s + (q > 0 ? q : 0));
+
+  /// Offer details printed as small tags under the main basket item.
+  List<Widget> _buildFacts() {
+    final facts = <Widget>[];
+    final p = widget.product;
+    if (p.offerCategory == 'ticket_based' && p.ticketConfig != null) {
+      final tc = p.ticketConfig!;
+      final paid = tc['paidTicketCount'] ?? tc['ticketCount'];
+      if (paid != null) {
+        facts.add(_Pill(text: '🎟️ ${'ticket_count'.tr()}: $paid'));
+      }
+    }
+    if (p.offerCategory == 'hour_based' && p.hoursConfig != null) {
+      final hc = p.hoursConfig!;
+      final h = hc['totalHours'] ?? hc['durationHours'];
+      if (h != null) {
+        facts.add(
+          _Pill(
+            text: '⏰ ${'subscriptions_total_hours'.tr()}: $h ${'hours'.tr()}',
+          ),
+        );
+      }
+    }
+    if (facts.isEmpty) {
+      facts.add(
+        _Pill(
+          text:
+              '${'offer_type'.tr()}: ${_isTicket ? 'ticket'.tr() : 'hours'.tr()}',
+        ),
+      );
+    }
+    if (p.isGiftable) {
+      facts.add(_Pill(text: '🎁 ${'subscription_giftable'.tr()}'));
+    }
+    return facts;
+  }
+
+  Widget _buildBasketAddOn(BuildContext blocContext, Map<String, dynamic> a) {
+    final id = _offerAddOnId(a)!;
+    final qty = _selectedAddOnQtyById[id] ?? 0;
+    final price = _offerAddOnPrice(a);
+    final name = _offerAddOnName(a);
+
+    return Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: _BasketItem(
+            emoji: '✨',
+            title: name.isEmpty ? 'add_ons'.tr() : name,
+            subtitle: '${_formatCurrency(price, _currency)} × $qty',
+            price: _formatCurrency(price * qty, _currency),
+            small: true,
+            trailing: _Stepper(
+              value: qty,
+              canDec: !_isRefreshingQuote && qty > 1,
+              canInc: !_isRefreshingQuote,
+              onDec: () => _changeAddOnQty(blocContext, id, qty - 1),
+              onInc: () => _changeAddOnQty(blocContext, id, qty + 1),
+            ),
+          ),
+        )
+        // Each add-on "drops" into the basket when selected.
+        .animate(key: ValueKey('basket_$id'))
+        .fadeIn(duration: 200.ms)
+        .slideY(begin: -0.9, end: 0, duration: 450.ms, curve: Curves.bounceOut);
+  }
+
+  Widget _buildOfferAddOnsCard(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionHeader(
+          emoji: '✨',
+          title: 'add_ons'.tr(),
+          subtitle: 'select_addons'.tr(),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: widget.product.includedAddOns
+              .map((addOn) => _buildAddOnSelectorRow(context, addOn))
+              .toList(),
+        ),
+      ],
+    );
+  }
+
+  void _changeQuantity(BuildContext blocContext, int next) {
+    final clamped = next.clamp(1, _maxQuantity);
+    if (clamped == _quantity) return;
+    setState(() => _quantity = clamped);
+    _refreshQuote(blocContext);
+  }
+
+  /// One add-on as a toggle chip; selecting it drops it into the basket.
+  Widget _buildAddOnSelectorRow(
+    BuildContext context,
+    Map<String, dynamic> addOn,
+  ) {
+    final id = _offerAddOnId(addOn);
+    final selectedQty = id == null ? 0 : (_selectedAddOnQtyById[id] ?? 0);
+    final isSelected = selectedQty > 0;
+    final name = _offerAddOnName(addOn);
+    final price = _offerAddOnPrice(addOn);
+    final enabled = id != null && !_isRefreshingQuote;
+
+    return GestureDetector(
+      onTap: enabled
+          ? () {
+              HapticFeedback.selectionClick();
+              _setAddOnSelected(context, addOn, !isSelected);
+            }
+          : null,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 200),
+        opacity: id == null ? 0.5 : 1,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          padding: const EdgeInsetsDirectional.fromSTEB(8, 7, 14, 7),
+          decoration: BoxDecoration(
+            gradient: isSelected ? const LinearGradient(colors: _ember) : null,
+            color: isSelected ? null : Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: isSelected ? Colors.transparent : _peach,
+              width: 1.5,
+            ),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: _ember.last.withValues(alpha: 0.22),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? Colors.white.withValues(alpha: 0.25)
+                      : _peach,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  isSelected ? Icons.check_rounded : Icons.add_rounded,
+                  size: 16,
+                  color: isSelected ? Colors.white : _ember.last,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  name.isEmpty ? 'add_ons'.tr() : name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _txt(
+                    13,
+                    FontWeight.w800,
+                    color: isSelected ? Colors.white : _ink,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                _formatCurrency(price, _currency),
+                style: _txt(
+                  12,
+                  FontWeight.w900,
+                  color: isSelected ? _sun : _ember.last,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildBillingCard(BuildContext context) {
-    final base = _readAmount(
-      _quote,
-      ['basePrice', 'subtotal', 'subTotal', 'price'],
-      fallback: widget.product.price,
-    );
+    final base = _readAmount(_quote, [
+      'basePrice',
+      'subtotal',
+      'subTotal',
+      'price',
+    ], fallback: widget.product.price);
     final addons = _readAmount(_quote, ['addonsTotal', 'addOnsTotal']);
-    final discount = _readAmount(_quote, ['discount', 'discountAmount']);
+    final discount = _readAmount(_quote, [
+      'discount',
+      'discountAmount',
+      'couponDiscount',
+    ]);
     final tax = _readAmount(_quote, ['tax', 'vat', 'taxAmount', 'vatAmount']);
-    final fees = _readAmount(
-      _quote,
-      ['fees', 'serviceFee', 'serviceFees', 'processingFee'],
-    );
+    final fees = _readAmount(_quote, [
+      'fees',
+      'serviceFee',
+      'serviceFees',
+      'processingFee',
+    ]);
 
     return _buildSurfaceCard(
       context,
+      emoji: '🧮',
       title: 'billing_details'.tr(),
       subtitle: 'offer_billing_hint'.tr(),
       child: Column(
@@ -481,7 +707,7 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
               context,
               label: 'subscription_discount'.tr(),
               value: '- ${_formatCurrency(discount, _currency)}',
-              valueColor: AppColors.successColor,
+              valueColor: _green,
             ),
           if (tax > 0)
             _buildAmountRow(
@@ -495,45 +721,82 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
               label: 'subscription_fees'.tr(),
               value: _formatCurrency(fees, _currency),
             ),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Divider(height: 1),
-          ),
-          _buildAmountRow(
-            context,
-            label: 'offer_due_today'.tr(),
-            value: _formatCurrency(_quoteTotal, _currency),
-            emphasize: true,
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: _cream,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _peach),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'offer_due_today'.tr(),
+                    style: _txt(14, FontWeight.w900),
+                  ),
+                ),
+                Text(
+                  _formatCurrency(_quoteTotal, _currency),
+                  style: _txt(18, FontWeight.w900, color: _ember.last),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
+  Widget _buildCouponCard(BuildContext blocContext) {
+    final base = _readAmount(_quote, [
+      'basePrice',
+      'subtotal',
+      'subTotal',
+      'price',
+    ], fallback: widget.product.price);
+    final addons = _readAmount(_quote, ['addonsTotal', 'addOnsTotal']);
+    return CouponField(
+      amount: base + addons,
+      branchId: widget.product.branchId,
+      productType: 'offer',
+      productId: widget.product.id,
+      enabled: !_isRefreshingQuote && !_isSubmitting,
+      onChanged: (result) {
+        setState(() => _couponCode = result?.code);
+        _refreshQuote(blocContext);
+      },
+    );
+  }
+
   Widget _buildPhoneCard(BuildContext context) {
+    OutlineInputBorder border(Color c) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: c, width: 1.5),
+    );
+
     return _buildSurfaceCard(
       context,
+      emoji: '📞',
       title: 'contact_info'.tr(),
       subtitle: 'phone_optional'.tr(),
       child: TextField(
         controller: _phone,
+        style: _txt(14, FontWeight.w700),
         decoration: InputDecoration(
           hintText: 'phone_optional'.tr(),
-          prefixIcon: const Icon(Iconsax.call, size: 20),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: AppColors.borderLight),
+          hintStyle: _txt(13, FontWeight.w500, color: _brown),
+          filled: true,
+          fillColor: _cream,
+          prefixIcon: Icon(Iconsax.call, size: 20, color: _ember.last),
+          border: border(_peach),
+          enabledBorder: border(_peach),
+          focusedBorder: border(_ember.first),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
           ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: AppColors.borderLight),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: AppColors.primaryRed),
-          ),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         ),
         keyboardType: TextInputType.phone,
       ),
@@ -545,88 +808,151 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
 
     return _buildSurfaceCard(
       context,
+      emoji: '📜',
       title: 'terms_and_conditions'.tr(),
       subtitle: 'offer_terms_hint'.tr(),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppColors.greyLight,
-          borderRadius: BorderRadius.circular(18),
+          color: _cream,
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Text(
           terms == null || terms.isEmpty
               ? 'subscription_terms_unavailable'.tr()
               : terms,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
-                height: 1.6,
-              ),
+          style: _txt(13, FontWeight.w500, color: _brown, height: 1.7),
         ),
       ),
     );
   }
 
   Widget _buildAcceptanceCard(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceColor,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: _accepted
-              ? AppColors.primaryRed.withOpacity(0.22)
-              : AppColors.borderLight,
+    return GestureDetector(
+      onTap: _isSubmitting
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              setState(() => _accepted = !_accepted);
+            },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: _accepted ? _green.withValues(alpha: 0.08) : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: _accepted ? _green : _peach, width: 1.5),
         ),
-      ),
-      child: CheckboxListTile(
-        contentPadding: EdgeInsets.zero,
-        controlAffinity: ListTileControlAffinity.leading,
-        value: _accepted,
-        onChanged: _isSubmitting
-            ? null
-            : (value) => setState(() => _accepted = value ?? false),
-        title: Text(
-          'accept_terms_offer'.tr(),
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                color: _accepted ? _green : Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: _accepted ? _green : _brown),
               ),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text(
-            'offer_acceptance_note'.tr(),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-          ),
+              child: _accepted
+                  ? const Icon(
+                      Icons.check_rounded,
+                      size: 18,
+                      color: Colors.white,
+                    )
+                  : null,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'accept_terms_offer'.tr(),
+                    style: _txt(14, FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'offer_acceptance_note'.tr(),
+                    style: _txt(
+                      12,
+                      FontWeight.w500,
+                      color: _brown,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
+  /// Sticky total bar pinned under the basket.
   Widget _buildBottomActionBar(BuildContext context) {
+    final canPay = _accepted && !_isSubmitting && !_isRefreshingQuote;
+
     return Align(
       alignment: Alignment.bottomCenter,
       child: SafeArea(
         top: false,
         child: Container(
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          padding: const EdgeInsets.all(16),
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AppColors.surfaceColor,
-            borderRadius: BorderRadius.circular(24),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: _peach, width: 1.5),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.08),
-                blurRadius: 20,
+                color: _brown.withValues(alpha: 0.16),
+                blurRadius: 22,
                 offset: const Offset(0, 8),
               ),
             ],
           ),
           child: Row(
             children: [
+              // Basket badge with item count.
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: _peach,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Text('🧺', style: TextStyle(fontSize: 24)),
+                  ),
+                  PositionedDirectional(
+                    top: -6,
+                    end: -6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _ember.last,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white, width: 1.5),
+                      ),
+                      child: Text(
+                        '${_basketCount()}',
+                        style: _txt(10, FontWeight.w900, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -634,47 +960,64 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
                   children: [
                     Text(
                       'offer_due_today'.tr(),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
+                      style: _txt(11, FontWeight.w700, color: _brown),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _formatCurrency(_quoteTotal, _currency),
-                      style:
-                          Theme.of(context).textTheme.titleLarge?.copyWith(
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.w800,
-                              ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        _formatCurrency(_quoteTotal, _currency),
+                        style: _txt(19, FontWeight.w900),
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: FilledButton.icon(
-                  onPressed: (!_accepted || _isSubmitting)
-                      ? null
-                      : () => context
-                          .read<OfferBookingCubit>()
-                          .submitBooking(
-                            offerProductId: widget.product.id,
-                            contactPhone: _phone.text.trim().isEmpty
-                                ? null
-                                : _phone.text.trim(),
-                            acceptedTerms: true,
-                          ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primaryRed,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
+              const SizedBox(width: 10),
+              GestureDetector(
+                onTap: canPay
+                    ? () {
+                        HapticFeedback.lightImpact();
+                        context.read<OfferBookingCubit>().submitBooking(
+                          offerProductId: widget.product.id,
+                          quantity: _quantity,
+                          addOns: _selectedAddOnsPayload(),
+                          contactPhone: _phone.text.trim().isEmpty
+                              ? null
+                              : _phone.text.trim(),
+                          acceptedTerms: true,
+                          couponCode: _couponCode,
+                        );
+                      }
+                    : null,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 200),
+                  opacity: canPay ? 1 : 0.45,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: _ember),
                       borderRadius: BorderRadius.circular(18),
                     ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Iconsax.card_send,
+                          size: 18,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'pay_continue'.tr(),
+                          style: _txt(14, FontWeight.w900, color: Colors.white),
+                        ),
+                      ],
+                    ),
                   ),
-                  icon: const Icon(Iconsax.card_send, size: 18),
-                  label: Text('pay_continue'.tr()),
                 ),
               ),
             ],
@@ -684,32 +1027,62 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
     );
   }
 
+  Widget _buildLoadingState() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('🧺', style: TextStyle(fontSize: 60))
+              .animate(onPlay: (c) => c.repeat(reverse: true))
+              .moveY(begin: -8, end: 6, duration: 600.ms, curve: Curves.easeIn),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: 120,
+            child: LinearProgressIndicator(
+              minHeight: 6,
+              borderRadius: BorderRadius.circular(3),
+              color: _ember.first,
+              backgroundColor: _peach,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildQuoteErrorState(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Iconsax.warning_2,
-              color: AppColors.warningColor,
-              size: 36,
-            ),
-            const SizedBox(height: 12),
+            Container(
+                  width: 96,
+                  height: 96,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: _peach, width: 2),
+                  ),
+                  child: const Text('🧺', style: TextStyle(fontSize: 46)),
+                )
+                .animate(onPlay: (c) => c.repeat(reverse: true))
+                .rotate(begin: -0.04, end: 0.04, duration: 900.ms),
+            const SizedBox(height: 18),
             Text(
               _quoteErrorMessage?.trim().isNotEmpty == true
                   ? _quoteErrorMessage!
                   : 'payment_info_not_found'.tr(),
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+              style: _txt(15, FontWeight.w800, height: 1.5),
             ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => _retryQuote(context),
-              child: Text('retry'.tr()),
+            const SizedBox(height: 22),
+            _EmberButton(
+              icon: Iconsax.refresh,
+              label: 'retry'.tr(),
+              onTap: () => _retryQuote(context),
             ),
           ],
         ),
@@ -719,89 +1092,71 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
 
   Widget _buildConflictState(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(22, 26, 22, 14),
           decoration: BoxDecoration(
-            color: AppColors.surfaceColor,
+            color: Colors.white,
             borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: _peach, width: 1.5),
             boxShadow: [
               BoxShadow(
-                color: AppColors.shadowColorLight,
-                blurRadius: 16,
-                offset: const Offset(0, 6),
+                color: _brown.withValues(alpha: 0.12),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
               ),
             ],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: AppColors.lightRed,
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: const Icon(
-                  Iconsax.shield_search,
-                  color: AppColors.primaryRed,
-                  size: 34,
-                ),
+              const Text('✋', style: TextStyle(fontSize: 54)).animate().scale(
+                begin: const Offset(0.4, 0.4),
+                end: const Offset(1, 1),
+                duration: 500.ms,
+                curve: Curves.elasticOut,
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
               Text(
                 'offer_conflict_title'.tr(),
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w800,
-                    ),
+                style: _txt(19, FontWeight.w900),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Text(
                 'offer_conflict_desc'.tr(),
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                      height: 1.6,
-                    ),
+                style: _txt(13.5, FontWeight.w500, color: _brown, height: 1.6),
               ),
               if (_quoteErrorMessage?.trim().isNotEmpty == true) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Text(
                   _quoteErrorMessage!,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textHint,
-                      ),
+                  style: _txt(12, FontWeight.w600, color: _brown),
                 ),
               ],
               const SizedBox(height: 22),
-              FilledButton.icon(
-                onPressed: () => Navigator.pushReplacement(
+              _EmberButton(
+                icon: Iconsax.receipt_item,
+                label: 'my_offer_bookings'.tr(),
+                expand: true,
+                onTap: () => Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(
                     builder: (_) => const MyOfferBookingsPage(),
                   ),
                 ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primaryRed,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(double.infinity, 52),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                ),
-                icon: const Icon(Iconsax.receipt_item),
-                label: Text('my_offer_bookings'.tr()),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text('back'.tr()),
+                child: Text(
+                  'back'.tr(),
+                  style: _txt(14, FontWeight.w800, color: _brown),
+                ),
               ),
             ],
           ),
@@ -812,163 +1167,24 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
 
   Widget _buildSurfaceCard(
     BuildContext context, {
+    required String emoji,
     required String title,
     required String subtitle,
     required Widget child,
   }) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceColor,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.shadowColorLight,
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: _peach, width: 1.5),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            subtitle,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.textSecondary,
-                  height: 1.5,
-                ),
-          ),
-          const SizedBox(height: 16),
+          _SectionHeader(emoji: emoji, title: title, subtitle: subtitle),
+          const SizedBox(height: 14),
           child,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeaderBadge({
-    required IconData icon,
-    required String label,
-    Color color = Colors.white,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.16),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withOpacity(0.3)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 16),
-          const SizedBox(width: 8),
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.w700,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeroMetric(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required String value,
-  }) {
-    return Container(
-      constraints: const BoxConstraints(minWidth: 110),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: Colors.white, size: 18),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.white.withOpacity(0.8),
-                ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoTile(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String value,
-    bool isLast = false,
-  }) {
-    return Container(
-      margin: EdgeInsets.only(bottom: isLast ? 0 : 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.luxurySurfaceVariant,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: AppColors.lightRed,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(icon, color: AppColors.primaryRed, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  value,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -978,35 +1194,18 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
     BuildContext context, {
     required String label,
     required String value,
-    bool emphasize = false,
     Color? valueColor,
   }) {
-    final textStyle = emphasize
-        ? Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w800,
-            )
-        : Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w600,
-            );
-
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
-                  ),
-            ),
+            child: Text(label, style: _txt(13, FontWeight.w600, color: _brown)),
           ),
           Text(
             value,
-            style: textStyle?.copyWith(color: valueColor ?? textStyle.color),
+            style: _txt(13.5, FontWeight.w800, color: valueColor ?? _ink),
           ),
         ],
       ),
@@ -1014,8 +1213,9 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
   }
 
   String _formatCurrency(double amount, String currency) {
-    final value =
-        amount % 1 == 0 ? amount.toStringAsFixed(0) : amount.toStringAsFixed(2);
+    final value = amount % 1 == 0
+        ? amount.toStringAsFixed(0)
+        : amount.toStringAsFixed(2);
     return '$value $currency';
   }
 
@@ -1037,11 +1237,82 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
   String get _currency =>
       _quote?['currency']?.toString() ?? widget.product.currency.tr();
 
-  double get _quoteTotal => _readAmount(
-        _quote,
-        ['totalPrice', 'amount', 'total', 'grandTotal'],
-        fallback: widget.product.price,
-      );
+  double get _quoteTotal => _readAmount(_quote, [
+    'totalPrice',
+    'amount',
+    'total',
+    'grandTotal',
+  ], fallback: widget.product.price);
+
+  String? _offerAddOnId(Map<String, dynamic> addOn) {
+    final value = addOn['addonId'] ?? addOn['id'];
+    final id = value?.toString().trim();
+    return id == null || id.isEmpty ? null : id;
+  }
+
+  String _offerAddOnName(Map<String, dynamic> addOn) {
+    return (addOn['name'] ?? addOn['title'] ?? '').toString().trim();
+  }
+
+  double _offerAddOnPrice(Map<String, dynamic> addOn) {
+    final raw = addOn['price'];
+    if (raw is num) return raw.toDouble();
+    return double.tryParse(raw?.toString() ?? '') ?? 0;
+  }
+
+  int _offerAddOnDefaultQty(Map<String, dynamic> addOn) {
+    final raw = addOn['quantity'] ?? addOn['defaultQuantity'];
+    if (raw is num) return raw.toInt().clamp(1, 999);
+    return (int.tryParse(raw?.toString() ?? '') ?? 1).clamp(1, 999);
+  }
+
+  List<Map<String, dynamic>> _selectedAddOnsPayload() {
+    return _selectedAddOnQtyById.entries
+        .where((entry) => entry.value > 0)
+        .map((entry) => {'id': entry.key, 'quantity': entry.value})
+        .toList();
+  }
+
+  void _setAddOnSelected(
+    BuildContext blocContext,
+    Map<String, dynamic> addOn,
+    bool selected,
+  ) {
+    final id = _offerAddOnId(addOn);
+    if (id == null) return;
+    setState(() {
+      if (selected) {
+        _selectedAddOnQtyById[id] = _offerAddOnDefaultQty(addOn);
+      } else {
+        _selectedAddOnQtyById.remove(id);
+      }
+    });
+    _refreshQuote(blocContext);
+  }
+
+  void _changeAddOnQty(BuildContext blocContext, String id, int quantity) {
+    setState(() {
+      if (quantity < 1) {
+        _selectedAddOnQtyById.remove(id);
+      } else {
+        _selectedAddOnQtyById[id] = quantity.clamp(1, 999);
+      }
+    });
+    _refreshQuote(blocContext);
+  }
+
+  void _refreshQuote(BuildContext blocContext) {
+    setState(() {
+      _isRefreshingQuote = true;
+      _quoteErrorMessage = null;
+    });
+    blocContext.read<OfferBookingCubit>().fetchQuote(
+      offerProductId: widget.product.id,
+      quantity: _quantity,
+      addOns: _selectedAddOnsPayload(),
+      couponCode: _couponCode,
+    );
+  }
 
   void _showPaymentMethodSheet(BuildContext pageContext, String bookingId) {
     final total = _quoteTotal;
@@ -1055,39 +1326,46 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => Container(
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          12,
+          20,
+          MediaQuery.of(sheetContext).padding.bottom + 20,
+        ),
         decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(24),
-            topRight: Radius.circular(24),
-          ),
+          color: _cream,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Center(
               child: Container(
-                width: 40,
-                height: 4,
+                width: 44,
+                height: 5,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE2E8F0),
-                  borderRadius: BorderRadius.circular(2),
+                  color: _peach,
+                  borderRadius: BorderRadius.circular(3),
                 ),
               ),
             ),
-            const SizedBox(height: 20),
-            Text(
-              'select_payment_method'.tr(),
-              style: const TextStyle(
-                fontFamily: 'MontserratArabic',
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1E293B),
-              ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'select_payment_method'.tr(),
+                    style: _txt(20, FontWeight.w900),
+                  ),
+                ),
+                Text(
+                  _formatCurrency(total, _currency),
+                  style: _txt(15, FontWeight.w900, color: _ember.last),
+                ),
+              ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 18),
             BlocProvider(
               create: (_) {
                 final cubit = GetIt.instance<WalletCubit>();
@@ -1109,20 +1387,17 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
                   return Column(
                     children: [
                       _buildPaymentMethodTile(
-                        icon: Iconsax.card,
-                        iconColor: const Color(0xFF3B82F6),
+                        emoji: '💳',
                         title: 'credit_card'.tr(),
                         subtitle: 'visa_mastercard'.tr(),
                         onTap: () {
                           Navigator.pop(sheetContext);
-                          _startPayment(
-                              pageContext, bookingId, 'credit_card');
+                          _startPayment(pageContext, bookingId, 'credit_card');
                         },
                       ),
                       const SizedBox(height: 12),
                       _buildPaymentMethodTile(
-                        icon: Iconsax.wallet_3,
-                        iconColor: AppColors.luxuryGold,
+                        emoji: '👛',
                         title: 'pay_with_wallet'.tr(),
                         subtitle: currentHasEnough
                             ? '${'wallet_balance'.tr()}: ${formatWalletMoney(currentBalance, 'currency'.tr())}'
@@ -1131,8 +1406,7 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
                         onTap: currentHasEnough
                             ? () {
                                 Navigator.pop(sheetContext);
-                                _startPayment(
-                                    pageContext, bookingId, 'wallet');
+                                _startPayment(pageContext, bookingId, 'wallet');
                               }
                             : null,
                       ),
@@ -1141,7 +1415,6 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
                 },
               ),
             ),
-            const SizedBox(height: 16),
           ],
         ),
       ),
@@ -1149,19 +1422,21 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
   }
 
   void _startPayment(
-      BuildContext blocContext, String bookingId, String method) {
+    BuildContext blocContext,
+    String bookingId,
+    String method,
+  ) {
     _selectedPaymentMethod = method;
     payments_di.initPayments();
     blocContext.read<PaymentCubit>().payForOfferBooking(
-          offerBookingId: bookingId,
-          amount: _quoteTotal,
-          method: method,
-        );
+      offerBookingId: bookingId,
+      amount: _quoteTotal,
+      method: method,
+    );
   }
 
   Widget _buildPaymentMethodTile({
-    required IconData icon,
-    required Color iconColor,
+    required String emoji,
     required String title,
     required String subtitle,
     VoidCallback? onTap,
@@ -1174,69 +1449,52 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
               onTap?.call();
             }
           : null,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: enabled ? Colors.white : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color:
-                enabled ? const Color(0xFFE2E8F0) : const Color(0xFFF1F5F9),
+      child: Opacity(
+        opacity: enabled ? 1 : 0.5,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: _peach, width: 1.5),
           ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: iconColor.withOpacity(enabled ? 0.12 : 0.05),
-                borderRadius: BorderRadius.circular(12),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _peach,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(emoji, style: const TextStyle(fontSize: 24)),
               ),
-              child: Icon(
-                icon,
-                size: 22,
-                color: enabled ? iconColor : const Color(0xFFCBD5E1),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontFamily: 'MontserratArabic',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: enabled
-                          ? const Color(0xFF1E293B)
-                          : const Color(0xFF94A3B8),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: _txt(15, FontWeight.w900)),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: _txt(
+                        12,
+                        FontWeight.w600,
+                        color: enabled ? _brown : _ember.last,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontFamily: 'MontserratArabic',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: enabled
-                          ? const Color(0xFF64748B)
-                          : const Color(0xFFCBD5E1),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Icon(
-              Iconsax.arrow_right_1,
-              size: 20,
-              color: enabled
-                  ? const Color(0xFF94A3B8)
-                  : const Color(0xFFCBD5E1),
-            ),
-          ],
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 16,
+                color: _ember.last,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1249,8 +1507,311 @@ class _OfferCheckoutPageState extends State<OfferCheckoutPage> {
       _hasConflict = false;
       _quoteErrorMessage = null;
     });
-    blocContext
-        .read<OfferBookingCubit>()
-        .fetchQuote(offerProductId: widget.product.id);
+    blocContext.read<OfferBookingCubit>().fetchQuote(
+      offerProductId: widget.product.id,
+      quantity: _quantity,
+      addOns: _selectedAddOnsPayload(),
+      couponCode: _couponCode,
+    );
   }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.emoji,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final String emoji;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: _peach,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(emoji, style: const TextStyle(fontSize: 18)),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: _txt(15, FontWeight.w900)),
+              Text(
+                subtitle,
+                style: _txt(11.5, FontWeight.w600, color: _brown, height: 1.4),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A line item sitting inside the basket.
+class _BasketItem extends StatelessWidget {
+  const _BasketItem({
+    required this.emoji,
+    required this.title,
+    required this.subtitle,
+    required this.price,
+    this.trailing,
+    this.small = false,
+  });
+
+  final String emoji;
+  final String title;
+  final String subtitle;
+  final String price;
+  final Widget? trailing;
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: small ? _cream : Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _peach, width: 1.5),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: small ? 38 : 48,
+            height: small ? 38 : 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: small ? Colors.white : _peach,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(emoji, style: TextStyle(fontSize: small ? 18 : 24)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: _txt(small ? 13 : 14.5, FontWeight.w900, height: 1.3),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: _txt(11.5, FontWeight.w600, color: _brown),
+                ),
+                Text(
+                  price,
+                  style: _txt(13, FontWeight.w900, color: _ember.last),
+                ),
+              ],
+            ),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+        ],
+      ),
+    );
+  }
+}
+
+class _Stepper extends StatelessWidget {
+  const _Stepper({
+    required this.value,
+    required this.canDec,
+    required this.canInc,
+    required this.onDec,
+    required this.onInc,
+  });
+
+  final int value;
+  final bool canDec;
+  final bool canInc;
+  final VoidCallback onDec;
+  final VoidCallback onInc;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget btn(IconData icon, bool on, VoidCallback tap) => GestureDetector(
+      onTap: on
+          ? () {
+              HapticFeedback.selectionClick();
+              tap();
+            }
+          : null,
+      child: Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(
+          gradient: on ? const LinearGradient(colors: _ember) : null,
+          color: on ? null : _peach,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, size: 16, color: on ? Colors.white : _brown),
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _peach, width: 1.5),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          btn(Icons.remove_rounded, canDec, onDec),
+          SizedBox(
+            width: 28,
+            child: Text(
+              '$value',
+              textAlign: TextAlign.center,
+              style: _txt(15, FontWeight.w900),
+            ),
+          ),
+          btn(Icons.add_rounded, canInc, onInc),
+        ],
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.text, this.color});
+
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = color;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: c == null ? _cream : c.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: c == null ? _peach : Colors.transparent),
+      ),
+      child: Text(text, style: _txt(11.5, FontWeight.w800, color: c ?? _brown)),
+    );
+  }
+}
+
+class _EmberButton extends StatelessWidget {
+  const _EmberButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.expand = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onTap();
+      },
+      child: Container(
+        width: expand ? double.infinity : null,
+        padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 14),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: _ember),
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: [
+            BoxShadow(
+              color: _ember.last.withValues(alpha: 0.25),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 18, color: Colors.white),
+            const SizedBox(width: 8),
+            Text(label, style: _txt(14, FontWeight.w900, color: Colors.white)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Rounded arc drawn above the basket as its handle.
+class _HandlePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final path = Path()
+      ..moveTo(w * 0.22, h + 2)
+      ..cubicTo(w * 0.24, -h * 0.25, w * 0.76, -h * 0.25, w * 0.78, h + 2);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 9
+        ..strokeCap = StrokeCap.round
+        ..color = _peach,
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
+        ..color = _ember.first.withValues(alpha: 0.55),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Faint diagonal weave pattern behind the basket items.
+class _WeavePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = _peach.withValues(alpha: 0.45)
+      ..strokeWidth = 1.2;
+    const gap = 16.0;
+    for (double x = -size.height; x < size.width; x += gap) {
+      canvas.drawLine(
+        Offset(x, size.height),
+        Offset(x + size.height, 0),
+        paint,
+      );
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(x + size.height, size.height),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

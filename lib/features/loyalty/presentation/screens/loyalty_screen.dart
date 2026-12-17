@@ -1,13 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:easy_localization/easy_localization.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:iconsax/iconsax.dart';
 import 'package:get_it/get_it.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/utils/animation_mixins.dart';
-import '../../../../core/utils/responsive.dart';
 import '../../../../core/constants/animation_constants.dart';
+import '../../../../core/widgets/playful_backdrop.dart';
 import '../../../auth/presentation/widgets/custom_button.dart';
 import '../../../branches/presentation/cubit/branches_cubit.dart';
 import '../../../branches/presentation/cubit/branches_state.dart';
@@ -17,6 +19,13 @@ import '../../../home/domain/entities/branch_entity.dart';
 import '../cubit/loyalty_cubit.dart';
 import '../cubit/loyalty_state.dart';
 import '../../domain/entities/loyalty_entity.dart';
+
+const _ember = [Color(0xFFFF8A00), Color(0xFFE10000)];
+const _cream = kPlayfulCream;
+const _peach = Color(0xFFFFE3C7);
+const _ink = Color(0xFF2B1A0E);
+const _brown = Color(0xFF8A6A4A);
+const _green = Color(0xFF2E9E5B);
 
 class LoyaltyScreen extends StatelessWidget {
   const LoyaltyScreen({super.key});
@@ -39,703 +48,15 @@ class LoyaltyScreen extends StatelessWidget {
   }
 }
 
-class _LoyaltyScreenContent extends StatefulWidget {
+class _LoyaltyScreenContent extends StatelessWidget {
   const _LoyaltyScreenContent();
 
-  @override
-  State<_LoyaltyScreenContent> createState() => _LoyaltyScreenContentState();
-}
-
-class _LoyaltyScreenContentState extends State<_LoyaltyScreenContent>
-    with
-        TickerProviderStateMixin,
-        StaggerAnimationMixin,
-        CountingAnimationMixin {
-  late AnimationController _entranceController;
-  late Animation<double> _cardEntrance;
-  late Animation<double> _progressEntrance;
-  bool _animationStarted = false;
-  int _staggerTransactionCount = -1;
-
-  @override
-  void initState() {
-    super.initState();
-    _entranceController = AnimationController(
-      duration: const Duration(milliseconds: 800),
-      vsync: this,
-    );
-
-    _cardEntrance = CurvedAnimation(
-      parent: _entranceController,
-      curve: const Interval(0.0, 0.6, curve: AnimationConstants.luxuryCurve),
-    );
-
-    _progressEntrance = CurvedAnimation(
-      parent: _entranceController,
-      curve: const Interval(0.4, 1.0, curve: AnimationConstants.luxuryCurve),
-    );
-
-    initCountingAnimation(vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _entranceController.dispose();
-    super.dispose();
-  }
-
-  void _startEntranceAnimation() {
-    if (_animationStarted) return;
-    _animationStarted = true;
-    _entranceController.forward();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocConsumer<LoyaltyCubit, LoyaltyState>(
-      listener: (context, state) {
-        if (state is LoyaltyRedeemSuccess) {
-          _showRedeemSuccessDialog(context, state.ticket);
-        } else if (state is LoyaltyRedeemError) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: AppColors.errorColor,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-          );
-        }
-      },
-      builder: (context, state) {
-        return Scaffold(
-          backgroundColor: AppColors.luxurySurfaceVariant,
-          body: RefreshIndicator(
-            color: AppColors.primaryRed,
-            onRefresh: () => context.read<LoyaltyCubit>().loadLoyaltyInfo(),
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                _buildSliverAppBar(context),
-                if (state is LoyaltyLoading || state is LoyaltyInitial)
-                  const SliverFillRemaining(
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.primaryRed,
-                      ),
-                    ),
-                  )
-                else if (state is LoyaltyError)
-                  SliverFillRemaining(
-                    child: _buildErrorState(context, state.message),
-                  )
-                else
-                  _buildContent(context, state),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  SliverAppBar _buildSliverAppBar(BuildContext context) {
-    return SliverAppBar(
-      floating: true,
-      pinned: true,
-      elevation: 0,
-      backgroundColor: AppColors.surfaceColor,
-      centerTitle: true,
-      title: Text(
-        'loyalty_program'.tr(),
-        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.bold,
-          color: AppColors.textPrimary,
-        ),
-      ),
-      leading: IconButton(
-        icon: const Icon(Iconsax.arrow_left_2, color: AppColors.textPrimary),
-        onPressed: () => Navigator.of(context).pop(),
-      ),
-    );
-  }
-
-  LoyaltyInfoEntity? _extractInfo(LoyaltyState state) {
-    if (state is LoyaltyLoaded) return state.info;
-    if (state is LoyaltyRedeemLoading) return state.info;
-    if (state is LoyaltyRedeemSuccess) return state.info;
-    if (state is LoyaltyRedeemError) return state.info;
+  LoyaltyInfoEntity? _infoOf(LoyaltyState s) {
+    if (s is LoyaltyLoaded) return s.info;
+    if (s is LoyaltyRedeemLoading) return s.info;
+    if (s is LoyaltyRedeemSuccess) return s.info;
+    if (s is LoyaltyRedeemError) return s.info;
     return null;
-  }
-
-  Widget _buildContent(BuildContext context, LoyaltyState state) {
-    final info = _extractInfo(state);
-    if (info == null) {
-      return const SliverFillRemaining(
-        child: Center(
-          child: CircularProgressIndicator(color: AppColors.primaryRed),
-        ),
-      );
-    }
-
-    final isRedeeming = state is LoyaltyRedeemLoading;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _startEntranceAnimation();
-      final txCount = info.transactions.length;
-      if (txCount != _staggerTransactionCount) {
-        _staggerTransactionCount = txCount;
-        initStaggerAnimation(vsync: this, itemCount: txCount);
-        setState(() {});
-        if (txCount > 0) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) startStaggerAnimation();
-          });
-        }
-      }
-    });
-
-    final padding = Responsive.responsivePadding(context);
-    return SliverPadding(
-      padding: EdgeInsets.symmetric(horizontal: padding, vertical: 16),
-      sliver: SliverList(
-        delegate: SliverChildListDelegate([
-          AnimatedBuilder(
-            animation: _cardEntrance,
-            builder: (context, child) {
-              return Transform.translate(
-                offset: Offset(0, 30 * (1 - _cardEntrance.value)),
-                child: Opacity(opacity: _cardEntrance.value, child: child),
-              );
-            },
-            child: _buildPointsCard(context, info),
-          ),
-          const SizedBox(height: 24),
-          AnimatedBuilder(
-            animation: _progressEntrance,
-            builder: (context, child) {
-              return Transform.translate(
-                offset: Offset(0, 20 * (1 - _progressEntrance.value)),
-                child: Opacity(opacity: _progressEntrance.value, child: child),
-              );
-            },
-            child: _buildProgressCard(context, info),
-          ),
-          const SizedBox(height: 24),
-          AnimatedBuilder(
-            animation: _progressEntrance,
-            builder: (context, child) {
-              return Transform.scale(
-                scale: 0.9 + (0.1 * _progressEntrance.value),
-                child: Opacity(opacity: _progressEntrance.value, child: child),
-              );
-            },
-            child: _buildRedeemButton(context, info, isRedeeming),
-          ),
-          const SizedBox(height: 32),
-          AnimatedBuilder(
-            animation: _progressEntrance,
-            builder: (context, child) {
-              return Transform.translate(
-                offset: Offset(-20 * (1 - _progressEntrance.value), 0),
-                child: Opacity(opacity: _progressEntrance.value, child: child),
-              );
-            },
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                'loyalty_history'.tr(),
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          if (info.transactions.isEmpty)
-            _buildEmptyTransactions(context)
-          else
-            _buildTransactionsList(context, info.transactions),
-          const SizedBox(height: 24),
-        ]),
-      ),
-    );
-  }
-
-  Widget _buildPointsCard(BuildContext context, LoyaltyInfoEntity info) {
-    return Semantics(
-      label: '${'your_loyalty_points'.tr()}: ${info.points} ${'points'.tr()}',
-      button: true,
-      child: GestureDetector(
-        onTap: () => _showPointsBreakdown(context, info),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(28),
-          decoration: BoxDecoration(
-            gradient: AppColors.primaryGradient,
-            borderRadius: BorderRadius.circular(28),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primaryRed.withOpacity(0.4),
-                blurRadius: 24,
-                offset: const Offset(0, 12),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'your_loyalty_points'.tr(),
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                color: Colors.white.withOpacity(0.9),
-                                fontWeight: FontWeight.w500,
-                              ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'points'.tr(),
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(color: Colors.white.withOpacity(0.7)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: const Icon(
-                      Iconsax.star1,
-                      color: Colors.white,
-                      size: 28,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              buildCountingWidget(
-                targetValue: info.points,
-                builder: (value) => Text(
-                  '$value',
-                  style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: Responsive.responsiveFontSize(
-                      context,
-                      min: 40,
-                      max: 56,
-                    ),
-                    height: 1,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _buildMiniStat(
-                    context,
-                    Iconsax.ticket,
-                    '${info.points ~/ info.pointsPerTicket}',
-                    'tickets'.tr(),
-                  ),
-                  const SizedBox(width: 24),
-                  _buildMiniStat(
-                    context,
-                    Iconsax.chart,
-                    '${info.pointsPerTicket}',
-                    'per_ticket'.tr(),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMiniStat(
-    BuildContext context,
-    IconData icon,
-    String value,
-    String label,
-  ) {
-    return Row(
-      children: [
-        Icon(icon, color: Colors.white.withOpacity(0.8), size: 18),
-        const SizedBox(width: 6),
-        Text(
-          value,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: Colors.white.withOpacity(0.7)),
-        ),
-      ],
-    );
-  }
-
-  void _showPointsBreakdown(BuildContext context, LoyaltyInfoEntity info) {
-    HapticFeedback.lightImpact();
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.borderLight,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: AppColors.primaryGradient,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                children: [
-                  const Icon(Iconsax.star1, color: Colors.white, size: 32),
-                  const SizedBox(height: 12),
-                  Text(
-                    '${info.points}',
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text(
-                    'total_points'.tr(),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Colors.white.withOpacity(0.8),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            _buildBreakdownRow(
-              context,
-              'progress_to_ticket'.tr(),
-              '${info.points % info.pointsPerTicket} / ${info.pointsPerTicket}',
-              AppColors.primaryRed,
-            ),
-            const Divider(height: 24),
-            _buildBreakdownRow(
-              context,
-              'tickets_ready'.tr(),
-              '${info.points ~/ info.pointsPerTicket}',
-              AppColors.successColor,
-            ),
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBreakdownRow(
-    BuildContext context,
-    String label,
-    String value,
-    Color color,
-  ) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyLarge?.copyWith(color: AppColors.textSecondary),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(
-            value,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: color,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildProgressCard(BuildContext context, LoyaltyInfoEntity info) {
-    final progress = (info.pointsPerTicket > 0)
-        ? (info.points % info.pointsPerTicket) / info.pointsPerTicket
-        : 0.0;
-    final pointsNeeded = info.pointsPerTicket > 0
-        ? info.pointsPerTicket - (info.points % info.pointsPerTicket)
-        : 0;
-    final ticketsAvailable = info.pointsPerTicket > 0
-        ? info.points ~/ info.pointsPerTicket
-        : 0;
-
-    return Semantics(
-      label:
-          '${'progress_to_ticket'.tr()}: ${(progress * 100).toStringAsFixed(0)}%',
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceColor,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.shadowColorLight,
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryRed.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
-                          Iconsax.chart_2,
-                          size: 20,
-                          color: AppColors.primaryRed,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Flexible(
-                        child: Text(
-                          'progress_to_ticket'.tr(),
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: info.canRedeem
-                        ? AppColors.successGradient
-                        : LinearGradient(
-                            colors: [
-                              AppColors.primaryRed.withOpacity(0.8),
-                              AppColors.deepRed.withOpacity(0.8),
-                            ],
-                          ),
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: info.canRedeem
-                        ? [
-                            BoxShadow(
-                              color: AppColors.successColor.withOpacity(0.3),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Iconsax.ticket,
-                        size: 16,
-                        color: Colors.white.withOpacity(0.95),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '$ticketsAvailable',
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Stack(
-              children: [
-                Container(
-                  height: 14,
-                  decoration: BoxDecoration(
-                    color: AppColors.luxurySurfaceVariant,
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                ),
-                FractionallySizedBox(
-                  widthFactor: info.canRedeem ? 1.0 : progress.clamp(0.0, 1.0),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 600),
-                    curve: AnimationConstants.luxuryCurve,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      gradient: info.canRedeem
-                          ? AppColors.successGradient
-                          : AppColors.primaryGradient,
-                      borderRadius: BorderRadius.circular(7),
-                      boxShadow: [
-                        BoxShadow(
-                          color:
-                              (info.canRedeem
-                                      ? AppColors.successColor
-                                      : AppColors.primaryRed)
-                                  .withOpacity(0.4),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                if (info.canRedeem)
-                  Flexible(
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: const BoxDecoration(
-                            color: AppColors.successColor,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Iconsax.tick_circle,
-                            size: 14,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            'ready_to_redeem'.tr(),
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(
-                                  color: AppColors.successColor,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                else
-                  Flexible(
-                    child: Text(
-                      '${'need_more_points'.tr()} $pointsNeeded ${'points_for_ticket'.tr()}',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                Flexible(
-                  child: Text(
-                    '${'ticket_costs'.tr()} ${info.pointsPerTicket} ${'pts'.tr()}',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: AppColors.textHint),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRedeemButton(
-    BuildContext context,
-    LoyaltyInfoEntity info,
-    bool isLoading,
-  ) {
-    return Semantics(
-      label: isLoading ? 'loading'.tr() : 'redeem_free_ticket'.tr(),
-      button: true,
-      enabled: info.canRedeem && !isLoading,
-      child: CustomButton(
-        onPressed: (info.canRedeem && !isLoading)
-            ? () => _showBranchSelectionSheet(context)
-            : null,
-        text: isLoading ? 'loading' : 'redeem_free_ticket',
-        height: 56, // Increased height for a more premium feel
-        showShadow: false, // Removed shadow as requested
-        icon: isLoading
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : const Icon(Iconsax.ticket, color: Colors.white, size: 22),
-        useGradient: true,
-        width: double.infinity,
-      ),
-    );
   }
 
   void _showBranchSelectionSheet(BuildContext context) {
@@ -770,390 +91,794 @@ class _LoyaltyScreenContentState extends State<_LoyaltyScreenContent>
     );
   }
 
-  Widget _buildEmptyTransactions(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: _cream,
+        body: SafeArea(
+          bottom: false,
+          child: BlocConsumer<LoyaltyCubit, LoyaltyState>(
+            listener: (context, state) {
+              if (state is LoyaltyRedeemSuccess) {
+                _showRedeemSuccessDialog(context, state.ticket);
+              } else if (state is LoyaltyRedeemError) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(state.message),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+              }
+            },
+            builder: (context, state) {
+              final cubit = context.read<LoyaltyCubit>();
+              final info = _infoOf(state);
+              return RefreshIndicator(
+                color: _ember.last,
+                onRefresh: cubit.loadLoyaltyInfo,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    const SliverToBoxAdapter(child: _TopBar()),
+                    if (info != null) ...[
+                      SliverToBoxAdapter(child: _QuestMap(info: info)),
+                      SliverToBoxAdapter(
+                        child: _RedeemButton(
+                          info: info,
+                          loading: state is LoyaltyRedeemLoading,
+                          onTap: () => _showBranchSelectionSheet(context),
+                        ),
+                      ),
+                      const SliverToBoxAdapter(child: _HistoryTitle()),
+                      if (info.transactions.isEmpty)
+                        const SliverToBoxAdapter(child: _EmptyHistory())
+                      else
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
+                          sliver: SliverList.builder(
+                            itemCount: info.transactions.length,
+                            itemBuilder: (context, i) =>
+                                _LogRow(
+                                      tx: info.transactions[i],
+                                      first: i == 0,
+                                      last: i == info.transactions.length - 1,
+                                    )
+                                    .animate(delay: (40 * math.min(i, 10)).ms)
+                                    .fadeIn(duration: 250.ms),
+                          ),
+                        ),
+                    ] else if (state is LoyaltyError)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: _ErrorState(
+                          message: state.message,
+                          onRetry: cubit.loadLoyaltyInfo,
+                        ),
+                      )
+                    else
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(
+                          child: CircularProgressIndicator(color: _ember.last),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _peach, width: 1.5),
+              ),
+              child: const Icon(
+                Icons.arrow_back_rounded,
+                color: _ink,
+                size: 20,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              'loyalty_program'.tr(),
+              style: const TextStyle(
+                fontFamily: 'MontserratArabic',
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+                color: _ink,
+              ),
+            ),
+          ),
+          const Text('⭐', style: TextStyle(fontSize: 30))
+              .animate(onPlay: (c) => c.repeat(reverse: true))
+              .scale(
+                begin: const Offset(0.85, 0.85),
+                end: const Offset(1.1, 1.1),
+                duration: 900.ms,
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Game-style level map: a winding road from 0 to one ticket, a checkpoint
+/// every fifth of the way and a runner standing at the current points.
+class _QuestMap extends StatelessWidget {
+  const _QuestMap({required this.info});
+
+  final LoyaltyInfoEntity info;
+
+  static const _checkpoints = 5;
+
+  @override
+  Widget build(BuildContext context) {
+    final per = math.max(info.pointsPerTicket, 1);
+    final ready = info.points ~/ per;
+    final remainder = info.points % per;
+    final progress = ready > 0 ? 1.0 : remainder / per;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 32),
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
       decoration: BoxDecoration(
-        color: AppColors.surfaceColor,
-        borderRadius: BorderRadius.circular(24),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: _peach, width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: AppColors.shadowColorLight,
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: _brown.withValues(alpha: 0.08),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              gradient: AppColors.primaryGradient,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primaryRed.withOpacity(0.3),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: info.points.toDouble()),
+                duration: const Duration(milliseconds: 1000),
+                curve: Curves.easeOutCubic,
+                builder: (context, v, _) => ShaderMask(
+                  shaderCallback: (r) =>
+                      const LinearGradient(colors: _ember).createShader(r),
+                  child: Text(
+                    '${v.round()}',
+                    style: const TextStyle(
+                      fontFamily: 'MontserratArabic',
+                      fontSize: 44,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                      height: 1.1,
+                    ),
+                  ),
                 ),
-              ],
-            ),
-            child: const Icon(Iconsax.star1, size: 48, color: Colors.white),
+              ),
+              const SizedBox(width: 6),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'pts'.tr(),
+                  style: const TextStyle(
+                    fontFamily: 'MontserratArabic',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                    color: _ink,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: _cream,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: _peach, width: 1.5),
+                ),
+                child: Text(
+                  ready > 0
+                      ? '🎟️ ×$ready  ${'tickets_ready'.tr()}'
+                      : 'loyalty_per_ticket_short'.tr(args: ['$per']),
+                  style: const TextStyle(
+                    fontFamily: 'MontserratArabic',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: _brown,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 24),
-          Text(
-            'no_loyalty_transactions'.tr(),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.bold,
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 170,
+            child: LayoutBuilder(
+              builder: (context, c) {
+                final size = Size(c.maxWidth, c.maxHeight);
+                final metric = _road(size, rtl).computeMetrics().first;
+                Offset at(double f) =>
+                    metric.getTangentForOffset(metric.length * f)!.position;
+
+                return TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: progress),
+                  duration: const Duration(milliseconds: 1400),
+                  curve: Curves.easeInOutCubic,
+                  builder: (context, p, _) {
+                    final runner = at(p);
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: _RoadPainter(
+                              road: _road(size, rtl),
+                              progress: p,
+                            ),
+                          ),
+                        ),
+                        for (var i = 0; i <= _checkpoints; i++)
+                          _checkpoint(
+                            at(i / _checkpoints),
+                            i,
+                            per * i ~/ _checkpoints,
+                            reached: p >= i / _checkpoints - 0.001,
+                          ),
+                        // The runner hops gently while standing on the road.
+                        Positioned(
+                          left: runner.dx - 18,
+                          top: runner.dy - 46,
+                          child: SizedBox(
+                            width: 36,
+                            // The emoji runs right; mirror it when the road
+                            // runs right-to-left.
+                            child:
+                                Transform.flip(
+                                      flipX: rtl,
+                                      child: Text(
+                                        ready > 0 ? '🥳' : '🏃',
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(fontSize: 28),
+                                      ),
+                                    )
+                                    .animate(
+                                      onPlay: (c) => c.repeat(reverse: true),
+                                    )
+                                    .moveY(begin: 0, end: -5, duration: 500.ms),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
             ),
           ),
           const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: _cream,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                Text(
+                  ready > 0 ? '🎉' : '🚩',
+                  style: const TextStyle(fontSize: 18),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    ready > 0
+                        ? 'ready_to_redeem'.tr()
+                        : 'loyalty_points_to_go'.tr(
+                            args: ['${per - remainder}'],
+                          ),
+                    style: const TextStyle(
+                      fontFamily: 'MontserratArabic',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: _ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ).animate().fadeIn(duration: 300.ms).slideY(begin: 0.1, end: 0);
+  }
+
+  Widget _checkpoint(Offset o, int i, int points, {required bool reached}) {
+    final last = i == _checkpoints;
+    final d = last ? 46.0 : 26.0;
+    return Positioned(
+      left: o.dx - d / 2,
+      top: o.dy - d / 2,
+      child: Column(
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            width: d,
+            height: d,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: reached || last
+                  ? const LinearGradient(colors: _ember)
+                  : null,
+              color: reached || last ? null : Colors.white,
+              border: Border.all(
+                color: reached || last ? Colors.white : _peach,
+                width: 3,
+              ),
+              boxShadow: last
+                  ? [
+                      BoxShadow(
+                        color: _ember.last.withValues(alpha: 0.35),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : null,
+            ),
+            alignment: Alignment.center,
+            child: last
+                ? const Text('🎟️', style: TextStyle(fontSize: 20))
+                : (reached
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 14,
+                          color: Colors.white,
+                        )
+                      : null),
+          ),
+          const SizedBox(height: 2),
           Text(
-            'loyalty_transactions_empty_desc'.tr(),
-            textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
+            '$points',
+            style: TextStyle(
+              fontFamily: 'MontserratArabic',
+              fontSize: 10,
+              fontWeight: FontWeight.w900,
+              color: reached ? _ember.last : _brown.withValues(alpha: 0.7),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildTransactionsList(
-    BuildContext context,
-    List<LoyaltyTransactionEntity> transactions,
-  ) {
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: transactions.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        return buildStaggerWidget(
-          index: index,
-          child: _TransactionCard(
-            icon: _iconForType(transactions[index].type),
-            label: _labelForType(transactions[index].type),
-            points: transactions[index].points,
-            date: transactions[index].createdAt,
-            color: _colorForType(transactions[index].type),
-            isPositive: _isPositiveType(transactions[index].type),
-          ),
-        );
-      },
+  /// An S-shaped road crossing the box, starting on the reading-start side.
+  static Path _road(Size s, bool rtl) {
+    double x(double f) => rtl ? s.width * (1 - f) : s.width * f;
+    final top = 30.0;
+    final bottom = s.height - 34;
+    return Path()
+      ..moveTo(x(0.06), bottom)
+      ..cubicTo(x(0.3), bottom, x(0.2), top, x(0.5), top + 30)
+      ..cubicTo(x(0.8), top + 60, x(0.7), bottom - 10, x(0.9), top + 10);
+  }
+}
+
+class _RoadPainter extends CustomPainter {
+  _RoadPainter({required this.road, required this.progress});
+
+  final Path road;
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawPath(
+      road,
+      Paint()
+        ..color = _peach
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 14
+        ..strokeCap = StrokeCap.round,
+    );
+    // Dashed centre line on the part still to travel.
+    final metric = road.computeMetrics().first;
+    for (var d = metric.length * progress; d < metric.length; d += 14) {
+      canvas.drawPath(
+        metric.extractPath(d, math.min(d + 6, metric.length)),
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    if (progress <= 0) return;
+    final done = metric.extractPath(0, metric.length * progress);
+    canvas.drawPath(
+      done,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: _ember,
+        ).createShader(Offset.zero & size)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 14
+        ..strokeCap = StrokeCap.round,
     );
   }
 
-  IconData _iconForType(LoyaltyTransactionType type) {
-    switch (type) {
-      case LoyaltyTransactionType.earn:
-        return Iconsax.arrow_down_2;
-      case LoyaltyTransactionType.redeemTicket:
-        return Iconsax.ticket;
-      case LoyaltyTransactionType.bonus:
-        return Iconsax.gift;
-      case LoyaltyTransactionType.penalty:
-        return Iconsax.minus_cirlce;
-      case LoyaltyTransactionType.refund:
-        return Iconsax.rotate_left;
-      case LoyaltyTransactionType.burn:
-        return Iconsax.arrow_up_2;
-      default:
-        return Iconsax.star1;
-    }
-  }
+  @override
+  bool shouldRepaint(_RoadPainter old) => old.progress != progress;
+}
 
-  String _labelForType(LoyaltyTransactionType type) {
-    switch (type) {
-      case LoyaltyTransactionType.earn:
-        return 'loyalty_earn'.tr();
-      case LoyaltyTransactionType.redeemTicket:
-        return 'loyalty_redeem_ticket'.tr();
-      case LoyaltyTransactionType.bonus:
-        return 'loyalty_bonus'.tr();
-      case LoyaltyTransactionType.penalty:
-        return 'loyalty_penalty'.tr();
-      case LoyaltyTransactionType.refund:
-        return 'loyalty_refund'.tr();
-      case LoyaltyTransactionType.burn:
-        return 'loyalty_burn'.tr();
-      default:
-        return 'loyalty_transaction'.tr();
-    }
-  }
+class _RedeemButton extends StatelessWidget {
+  const _RedeemButton({
+    required this.info,
+    required this.loading,
+    required this.onTap,
+  });
 
-  Color _colorForType(LoyaltyTransactionType type) {
-    switch (type) {
-      case LoyaltyTransactionType.earn:
-      case LoyaltyTransactionType.bonus:
-      case LoyaltyTransactionType.refund:
-        return AppColors.successColor;
-      case LoyaltyTransactionType.redeemTicket:
-      case LoyaltyTransactionType.penalty:
-      case LoyaltyTransactionType.burn:
-        return AppColors.primaryRed;
-      default:
-        return AppColors.textSecondary;
-    }
-  }
+  final LoyaltyInfoEntity info;
+  final bool loading;
+  final VoidCallback onTap;
 
-  bool _isPositiveType(LoyaltyTransactionType type) {
-    switch (type) {
-      case LoyaltyTransactionType.earn:
-      case LoyaltyTransactionType.bonus:
-      case LoyaltyTransactionType.refund:
-        return true;
-      case LoyaltyTransactionType.redeemTicket:
-      case LoyaltyTransactionType.penalty:
-      case LoyaltyTransactionType.burn:
-        return false;
-      default:
-        return true;
-    }
-  }
+  @override
+  Widget build(BuildContext context) {
+    final enabled = info.canRedeem && !loading;
+    final button = GestureDetector(
+      onTap: enabled ? onTap : null,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        height: 56,
+        decoration: BoxDecoration(
+          gradient: enabled ? const LinearGradient(colors: _ember) : null,
+          color: enabled ? null : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: enabled ? null : Border.all(color: _peach, width: 1.5),
+          boxShadow: enabled
+              ? [
+                  BoxShadow(
+                    color: _ember.last.withValues(alpha: 0.3),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (loading)
+              const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              )
+            else
+              Icon(
+                enabled ? Iconsax.ticket_star5 : Iconsax.lock_1,
+                color: enabled ? Colors.white : _brown,
+                size: 22,
+              ),
+            const SizedBox(width: 10),
+            Text(
+              loading ? 'loading'.tr() : 'redeem_free_ticket'.tr(),
+              style: TextStyle(
+                fontFamily: 'MontserratArabic',
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+                color: enabled || loading ? Colors.white : _brown,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
 
-  Widget _buildErrorState(BuildContext context, String message) {
-    return Center(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 26),
+      child: enabled
+          ? button
+                .animate(onPlay: (c) => c.repeat())
+                .shimmer(
+                  delay: 1500.ms,
+                  duration: 1200.ms,
+                  color: Colors.white.withValues(alpha: 0.35),
+                )
+          : button,
+    );
+  }
+}
+
+class _HistoryTitle extends StatelessWidget {
+  const _HistoryTitle();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      child: Text(
+        'loyalty_history'.tr(),
+        style: const TextStyle(
+          fontFamily: 'MontserratArabic',
+          fontSize: 17,
+          fontWeight: FontWeight.w900,
+          color: _ink,
+        ),
+      ),
+    );
+  }
+}
+
+/// One line of the points log; consecutive lines join into a single card.
+class _LogRow extends StatelessWidget {
+  const _LogRow({required this.tx, required this.first, required this.last});
+
+  final LoyaltyTransactionEntity tx;
+  final bool first;
+  final bool last;
+
+  static bool _positive(LoyaltyTransactionType t) => switch (t) {
+    LoyaltyTransactionType.redeemTicket ||
+    LoyaltyTransactionType.penalty ||
+    LoyaltyTransactionType.burn => false,
+    _ => true,
+  };
+
+  static String _label(LoyaltyTransactionType t) => switch (t) {
+    LoyaltyTransactionType.earn => 'loyalty_earn'.tr(),
+    LoyaltyTransactionType.redeemTicket => 'loyalty_redeem_ticket'.tr(),
+    LoyaltyTransactionType.bonus => 'loyalty_bonus'.tr(),
+    LoyaltyTransactionType.penalty => 'loyalty_penalty'.tr(),
+    LoyaltyTransactionType.refund => 'loyalty_refund'.tr(),
+    LoyaltyTransactionType.burn => 'loyalty_burn'.tr(),
+    _ => 'loyalty_transaction'.tr(),
+  };
+
+  static String _emoji(LoyaltyTransactionType t) => switch (t) {
+    LoyaltyTransactionType.earn => '⭐',
+    LoyaltyTransactionType.redeemTicket => '🎟️',
+    LoyaltyTransactionType.bonus => '🎁',
+    LoyaltyTransactionType.penalty => '⚠️',
+    LoyaltyTransactionType.refund => '↩️',
+    LoyaltyTransactionType.burn => '🔥',
+    _ => '✨',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final positive = _positive(tx.type);
+    final color = positive ? _green : _ember.last;
+    final local = tx.createdAt.toLocal();
+    final lang = context.locale.languageCode;
+    final date =
+        '${local.day} ${DateFormat('MMMM', lang).format(local)} ${local.year}';
+    const r = Radius.circular(22);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(
+          top: first ? r : Radius.zero,
+          bottom: last ? r : Radius.zero,
+        ),
+      ),
+      padding: EdgeInsets.fromLTRB(14, first ? 14 : 0, 14, last ? 14 : 0),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  _emoji(tx.type),
+                  style: const TextStyle(fontSize: 18),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _label(tx.type),
+                      style: const TextStyle(
+                        fontFamily: 'MontserratArabic',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: _ink,
+                      ),
+                    ),
+                    Text(
+                      date,
+                      style: const TextStyle(
+                        fontFamily: 'MontserratArabic',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: _brown,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '${positive ? '+' : '-'}${tx.points.abs()}',
+                textDirection: TextDirection.ltr,
+                style: TextStyle(
+                  fontFamily: 'MontserratArabic',
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                  color: color,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                'pts'.tr(),
+                style: TextStyle(
+                  fontFamily: 'MontserratArabic',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: color.withValues(alpha: 0.8),
+                ),
+              ),
+            ],
+          ),
+          if (!last)
+            const Padding(
+              padding: EdgeInsetsDirectional.only(
+                start: 52,
+                top: 12,
+                bottom: 12,
+              ),
+              child: Divider(height: 1, color: _peach),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyHistory extends StatelessWidget {
+  const _EmptyHistory();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 16, 32, 60),
+      child: Column(
+        children: [
+          const Text('⭐', style: TextStyle(fontSize: 48))
+              .animate(onPlay: (c) => c.repeat(reverse: true))
+              .rotate(begin: -0.06, end: 0.06, duration: 1100.ms),
+          const SizedBox(height: 12),
+          Text(
+            'no_loyalty_transactions'.tr(),
+            style: const TextStyle(
+              fontFamily: 'MontserratArabic',
+              fontSize: 15,
+              fontWeight: FontWeight.w900,
+              color: _ink,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'loyalty_transactions_empty_desc'.tr(),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'MontserratArabic',
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: _brown,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ErrorState extends StatelessWidget {
+  const _ErrorState({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(32),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            padding: const EdgeInsets.all(24),
+            width: 84,
+            height: 84,
             decoration: BoxDecoration(
-              color: AppColors.errorColor.withOpacity(0.1),
+              color: Colors.red.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Iconsax.warning_2,
-              size: 48,
-              color: AppColors.errorColor,
+              size: 40,
+              color: Colors.redAccent,
             ),
           ),
-          const SizedBox(height: 24),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: Text(
-              message,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(color: AppColors.textSecondary),
-              textAlign: TextAlign.center,
+          const SizedBox(height: 18),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'MontserratArabic',
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: _ink,
             ),
           ),
-          const SizedBox(height: 24),
-          CustomButton(
-            onPressed: () => context.read<LoyaltyCubit>().loadLoyaltyInfo(),
-            icon: const Icon(Iconsax.refresh, color: Colors.white, size: 20),
-            text: 'retry',
-            width: 150,
-            useGradient: true,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TransactionCard extends StatefulWidget {
-  final IconData icon;
-  final String label;
-  final int points;
-  final DateTime date;
-  final Color color;
-  final bool isPositive;
-
-  const _TransactionCard({
-    required this.icon,
-    required this.label,
-    required this.points,
-    required this.date,
-    required this.color,
-    required this.isPositive,
-  });
-
-  @override
-  State<_TransactionCard> createState() => _TransactionCardState();
-}
-
-class _TransactionCardState extends State<_TransactionCard>
-    with MicroInteractionMixin {
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label:
-          '${widget.label}: ${widget.isPositive ? '+' : ''}${widget.points} ${'points'.tr()}',
-      child: buildMicroInteractionWidget(
-        onTap: () => HapticFeedback.selectionClick(),
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceColor,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.shadowColorLight,
-                blurRadius: 12,
-                offset: const Offset(0, 4),
+          const SizedBox(height: 22),
+          GestureDetector(
+            onTap: onRetry,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 12),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: _ember),
+                borderRadius: BorderRadius.circular(30),
               ),
-            ],
-            border: Border.all(color: widget.color.withOpacity(0.15), width: 1),
-          ),
-          child:
-              Responsive.isMobile(context) &&
-                  Responsive.screenWidth(context) < 360
-              ? _buildVerticalLayout(context)
-              : _buildHorizontalLayout(context),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHorizontalLayout(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                widget.color.withOpacity(0.15),
-                widget.color.withOpacity(0.05),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Icon(widget.icon, color: widget.color, size: 24),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.label,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Row(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Iconsax.calendar_1, size: 14, color: AppColors.textHint),
-                  const SizedBox(width: 4),
+                  const Icon(Iconsax.refresh, size: 18, color: Colors.white),
+                  const SizedBox(width: 8),
                   Text(
-                    DateFormat('MMM dd, yyyy').format(widget.date),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Icon(Iconsax.clock, size: 14, color: AppColors.textHint),
-                  const SizedBox(width: 4),
-                  Text(
-                    DateFormat('HH:mm').format(widget.date),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
+                    'retry'.tr(),
+                    style: const TextStyle(
+                      fontFamily: 'MontserratArabic',
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
                     ),
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: widget.color.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Text(
-            '${widget.isPositive ? '+' : ''}${widget.points}',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: widget.color,
             ),
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildVerticalLayout(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    widget.color.withOpacity(0.15),
-                    widget.color.withOpacity(0.05),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(widget.icon, color: widget.color, size: 24),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Text(
-                widget.label,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: widget.color.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                '${widget.isPositive ? '+' : ''}${widget.points}',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: widget.color,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Icon(Iconsax.calendar_1, size: 14, color: AppColors.textHint),
-            const SizedBox(width: 4),
-            Text(
-              DateFormat('MMM dd, yyyy').format(widget.date),
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-            ),
-            const SizedBox(width: 12),
-            Icon(Iconsax.clock, size: 14, color: AppColors.textHint),
-            const SizedBox(width: 4),
-            Text(
-              DateFormat('HH:mm').format(widget.date),
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
-            ),
-          ],
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

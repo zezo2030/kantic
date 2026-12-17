@@ -1,9 +1,12 @@
 // Event Request Details Page - Presentation Layer
 import 'dart:async';
 import 'dart:convert';
-import 'package:easy_localization/easy_localization.dart';
+import 'dart:math' as math;
+
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:iconsax/iconsax.dart';
@@ -13,6 +16,7 @@ import '../../../../core/utils/share_utils.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../core/utils/event_time_slot_display.dart';
 import '../../../../core/utils/wallet_amount_format.dart';
+import '../../../../core/widgets/playful_backdrop.dart';
 import '../../../auth/di/auth_injection.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
@@ -21,13 +25,28 @@ import '../../../payments/di/payments_injection.dart' as payments_di;
 import '../../../wallet/presentation/cubit/wallet_cubit.dart';
 import '../../../wallet/presentation/cubit/wallet_state.dart';
 import '../../../booking/presentation/widgets/modern_ticket_widget.dart';
+import '../../../booking/data/datasources/einvoice_api.dart';
+import '../../../booking/presentation/widgets/einvoice_card.dart';
 import '../../../tickets/data/datasources/tickets_remote_datasource.dart';
 import '../../domain/entities/event_request_entity.dart';
 import '../../domain/entities/event_request_status.dart';
 import '../cubit/event_request_cubit.dart';
 import '../cubit/event_request_state.dart';
-import '../widgets/event_request_status_badge.dart';
 import 'event_request_moyasar_payment_page.dart';
+import '../../../payments/presentation/pages/samsung_pay_payment_page.dart';
+import '../../../payments/presentation/services/samsung_pay_bridge.dart';
+
+const _ember = [Color(0xFFFF8A00), Color(0xFFE10000)];
+const _cream = kPlayfulCream;
+const _peach = Color(0xFFFFE3C7);
+const _ink = Color(0xFF2B1A0E);
+const _brown = Color(0xFF8A6A4A);
+const _sun = Color(0xFFFFC23D);
+const _green = Color(0xFF2E9E5B);
+
+/// Left-to-right isolate around times and ids inside Arabic lines.
+final _lri = String.fromCharCode(0x2066);
+final _pdi = String.fromCharCode(0x2069);
 
 class _EventRequestDetailsHelper {
   static String getEventTypeTranslation(String type) {
@@ -49,40 +68,80 @@ class _EventRequestDetailsHelper {
     }
   }
 
-  static Color getEventTypeColor(String type) {
+  /// The wax seal on the invitation flap.
+  static String getEventTypeEmoji(String type) {
     switch (type) {
       case 'birthday':
-        return const Color(0xFFEC4899);
+        return '🎂';
       case 'graduation':
-        return const Color(0xFF8B5CF6);
+        return '🎓';
       case 'family':
-        return const Color(0xFF06B6D4);
+        return '🏡';
       case 'corporate':
-        return const Color(0xFF3B82F6);
+        return '💼';
       case 'wedding':
-        return const Color(0xFFF43F5E);
+        return '💍';
       default:
-        return AppColors.primaryOrange;
-    }
-  }
-
-  static IconData getEventTypeIcon(String type) {
-    switch (type) {
-      case 'birthday':
-        return Iconsax.cake;
-      case 'graduation':
-        return Iconsax.medal_star;
-      case 'family':
-        return Iconsax.home_2;
-      case 'corporate':
-        return Iconsax.briefcase;
-      case 'wedding':
-        return Iconsax.heart;
-      default:
-        return Iconsax.star;
+        return '🎉';
     }
   }
 }
+
+/// Label, ink and emoji for the RSVP box ticked on the invitation.
+({String label, Color color, String emoji}) _rsvpOf(EventRequestStatus s) {
+  return switch (s) {
+    EventRequestStatus.draft => (
+      label: 'draft'.tr(),
+      color: _brown,
+      emoji: '✏️',
+    ),
+    EventRequestStatus.submitted => (
+      label: 'submitted'.tr(),
+      color: _ember.first,
+      emoji: '📨',
+    ),
+    EventRequestStatus.underReview => (
+      label: 'under_review'.tr(),
+      color: _ember.first,
+      emoji: '🧐',
+    ),
+    EventRequestStatus.quoted => (
+      label: 'quoted'.tr(),
+      color: _ember.first,
+      emoji: '🏷️',
+    ),
+    EventRequestStatus.invoiced => (
+      label: 'invoiced'.tr(),
+      color: _ember.first,
+      emoji: '🧾',
+    ),
+    EventRequestStatus.depositPaid => (
+      label: 'status_deposit_paid'.tr(),
+      color: _green,
+      emoji: '🪙',
+    ),
+    EventRequestStatus.paid => (label: 'paid'.tr(), color: _green, emoji: '✅'),
+    EventRequestStatus.confirmed => (
+      label: 'confirmed'.tr(),
+      color: _green,
+      emoji: '🥳',
+    ),
+    EventRequestStatus.rejected => (
+      label: 'rejected'.tr(),
+      color: _ember.last,
+      emoji: '😔',
+    ),
+  };
+}
+
+TextStyle _font(double size, FontWeight weight, Color color, {double? h}) =>
+    TextStyle(
+      fontFamily: 'MontserratArabic',
+      fontSize: size,
+      fontWeight: weight,
+      color: color,
+      height: h,
+    );
 
 class EventRequestDetailsPage extends StatefulWidget {
   final String requestId;
@@ -117,6 +176,8 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
   bool _loadingTickets = false;
   String? _lastLoadedRequestId;
   bool _didAutoStartPayment = false;
+  // ignore: unused_field
+  bool _supportsSamsungPay = false;
 
   bool _isPaymentCompletedStatus(EventRequestStatus status) {
     return status == EventRequestStatus.depositPaid ||
@@ -127,9 +188,9 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
   @override
   void initState() {
     super.initState();
-    _eventRequestCubit = sl<EventRequestCubit>()
-      ..getRequest(widget.requestId);
+    _eventRequestCubit = sl<EventRequestCubit>()..getRequest(widget.requestId);
     WidgetsBinding.instance.addObserver(this);
+    _loadSamsungPayAvailability();
   }
 
   @override
@@ -138,6 +199,16 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
     _paymentStatusTimer?.cancel();
     _eventRequestCubit.close();
     super.dispose();
+  }
+
+  Future<void> _loadSamsungPayAvailability() async {
+    final supported = await SamsungPayBridge.isAvailable();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _supportsSamsungPay = supported;
+    });
   }
 
   @override
@@ -151,79 +222,64 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
   Widget build(BuildContext context) {
     return BlocProvider.value(
       value: _eventRequestCubit,
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          leading: IconButton(
-            icon: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(
-                Iconsax.arrow_left_2,
-                color: Color(0xFF1E293B),
-                size: 20,
-              ),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          backgroundColor: _cream,
+          body: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                const _TopBar(),
+                Expanded(
+                  child: BlocBuilder<EventRequestCubit, EventRequestState>(
+                    builder: (context, state) {
+                      if (state is EventRequestDetailLoading) {
+                        return _buildLoadingState();
+                      }
+
+                      if (state is EventRequestDetailError) {
+                        return _buildErrorState(context, state.message);
+                      }
+
+                      if (state is EventRequestDetailLoaded) {
+                        if (_isPaymentCompletedStatus(state.request.status) &&
+                            !_loadingTickets &&
+                            _lastLoadedRequestId != state.request.id) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted &&
+                                _lastLoadedRequestId != state.request.id) {
+                              _loadTickets(context, state.request.id);
+                            }
+                          });
+                        }
+                        final initialPayableAmount =
+                            widget.initialPayableAmount;
+                        if (widget.autoStartPayment &&
+                            !_didAutoStartPayment &&
+                            initialPayableAmount != null &&
+                            initialPayableAmount > 0 &&
+                            !_isPaymentCompletedStatus(state.request.status)) {
+                          _didAutoStartPayment = true;
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (!mounted) return;
+                            _showPaymentMethodDialog(
+                              context,
+                              state.request,
+                              fallbackAmount: initialPayableAmount,
+                            );
+                          });
+                        }
+                        return _buildDetails(context, state.request);
+                      }
+
+                      return const SizedBox.shrink();
+                    },
+                  ),
+                ),
+              ],
             ),
-            onPressed: () => Navigator.pop(context),
           ),
-          title: Text(
-            'event_request_details_title'.tr(),
-            style: const TextStyle(
-              fontFamily: 'MontserratArabic',
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF1E293B),
-            ),
-          ),
-          centerTitle: true,
-        ),
-        body: BlocBuilder<EventRequestCubit, EventRequestState>(
-          builder: (context, state) {
-            if (state is EventRequestDetailLoading) {
-              return _buildLoadingState();
-            }
-
-            if (state is EventRequestDetailError) {
-              return _buildErrorState(context, state.message);
-            }
-
-            if (state is EventRequestDetailLoaded) {
-              if (_isPaymentCompletedStatus(state.request.status) &&
-                  !_loadingTickets &&
-                  _lastLoadedRequestId != state.request.id) {
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted && _lastLoadedRequestId != state.request.id) {
-                    _loadTickets(context, state.request.id);
-                  }
-                });
-              }
-              final initialPayableAmount = widget.initialPayableAmount;
-              if (widget.autoStartPayment &&
-                  !_didAutoStartPayment &&
-                  initialPayableAmount != null &&
-                  initialPayableAmount > 0 &&
-                  !_isPaymentCompletedStatus(state.request.status)) {
-                _didAutoStartPayment = true;
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (!mounted) return;
-                  _showPaymentMethodDialog(
-                    context,
-                    state.request,
-                    fallbackAmount: initialPayableAmount,
-                  );
-                });
-              }
-              return _buildDetails(context, state.request);
-            }
-
-            return const SizedBox.shrink();
-          },
         ),
       ),
     );
@@ -234,23 +290,23 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          const Text('💌', style: TextStyle(fontSize: 54))
+              .animate(onPlay: (c) => c.repeat(reverse: true))
+              .moveY(begin: 0, end: -10, duration: 700.ms)
+              .rotate(begin: -0.04, end: 0.04, duration: 700.ms),
+          const SizedBox(height: 18),
           SizedBox(
-            width: 56,
-            height: 56,
+            width: 26,
+            height: 26,
             child: CircularProgressIndicator(
               strokeWidth: 3,
-              color: AppColors.primaryRed,
+              color: _ember.last,
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
           Text(
             'loading_details'.tr(),
-            style: TextStyle(
-              fontFamily: 'MontserratArabic',
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: AppColors.greyMedium,
-            ),
+            style: _font(14, FontWeight.w700, _brown),
           ),
         ],
       ),
@@ -265,81 +321,39 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.red.shade50,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Iconsax.warning_2,
-                size: 48,
-                color: Colors.red.shade400,
-              ),
-            ),
-            const SizedBox(height: 24),
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: _peach, width: 2),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text('📭', style: TextStyle(fontSize: 46)),
+                )
+                .animate(onPlay: (c) => c.repeat(reverse: true))
+                .rotate(begin: -0.03, end: 0.03, duration: 1100.ms),
+            const SizedBox(height: 22),
             Text(
               'error_loading_details'.tr(),
-              style: const TextStyle(
-                fontFamily: 'MontserratArabic',
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1E293B),
-              ),
+              textAlign: TextAlign.center,
+              style: _font(18, FontWeight.w900, _ink),
             ),
             const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontFamily: 'MontserratArabic',
-                  fontSize: 13,
-                  color: Color(0xFF64748B),
-                ),
-              ),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: _font(13, FontWeight.w600, _brown, h: 1.5),
             ),
-            const SizedBox(height: 32),
-            GestureDetector(
+            const SizedBox(height: 26),
+            _EmberButton(
+              icon: Iconsax.refresh,
+              label: 'retry'.tr(),
+              compact: true,
               onTap: () {
                 HapticFeedback.mediumImpact();
                 context.read<EventRequestCubit>().getRequest(widget.requestId);
               },
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 14,
-                ),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [AppColors.primaryOrange, AppColors.primaryRed],
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primaryRed.withOpacity(0.3),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Iconsax.refresh, size: 18, color: Colors.white),
-                    const SizedBox(width: 8),
-                    Text(
-                      'retry'.tr(),
-                      style: const TextStyle(
-                        fontFamily: 'MontserratArabic',
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
           ],
         ),
@@ -374,13 +388,11 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
   }
 
   Widget _buildDetails(BuildContext context, EventRequestEntity request) {
-    final dateFormat = DateFormat(
-      'yyyy-MM-dd hh:mm a',
-      context.locale.toString(),
-    );
-    final eventTypeColor = _EventRequestDetailsHelper.getEventTypeColor(
-      request.type,
-    );
+    final lang = context.locale.languageCode;
+    final start = request.startTime.toLocal();
+    final dateText =
+        '${start.day} ${DateFormat('MMMM', lang).format(start)} ${start.year}'
+        ' · $_lri${DateFormat('h:mm a', 'en').format(start)}$_pdi';
     final selectedTimeSlot =
         request.selectedTimeSlot ?? widget.initialSelectedTimeSlot;
     final effectivePaymentOption = _effectivePaymentOption(request);
@@ -402,403 +414,168 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
         effectivePaymentOption == 'deposit' ||
         (depositAmount > 0 && depositAmount < grandTotal);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Event Type Header Card
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  eventTypeColor.withOpacity(0.08),
-                  eventTypeColor.withOpacity(0.03),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: eventTypeColor.withOpacity(0.15)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: eventTypeColor.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(
-                    _EventRequestDetailsHelper.getEventTypeIcon(request.type),
-                    color: eventTypeColor,
-                    size: 28,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _EventRequestDetailsHelper.getEventTypeTranslation(
-                          request.type,
-                        ),
-                        style: const TextStyle(
-                          fontFamily: 'MontserratArabic',
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              '#${request.id.substring(0, 8)}',
-                              style: const TextStyle(
-                                fontFamily: 'monospace',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF64748B),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                EventRequestStatusBadge(status: request.status),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
+    var section = 0;
+    Widget enter(Widget child) => child
+        .animate(delay: (90 * section++).ms)
+        .fadeIn(duration: 320.ms)
+        .slideY(begin: 0.08, end: 0);
 
-          // Info Card
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildInfoSectionHeader(
-                  context,
-                  icon: Iconsax.information,
-                  title: 'event_request_info'.tr(),
-                  color: const Color(0xFF3B82F6),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The invitation itself: flap, seal, invitation lines, RSVP.
+          enter(
+            _InvitationCard(
+              request: request,
+              lines: [
+                _InviteLine(
+                  emoji: '📅',
+                  label: 'date_time'.tr(),
+                  value: dateText,
                 ),
-                const SizedBox(height: 20),
-                _buildInfoRow(
-                  context,
-                  'date_time'.tr(),
-                  dateFormat.format(request.startTime.toLocal()),
-                  Iconsax.calendar_1,
-                  const Color(0xFF8B5CF6),
-                ),
-                if (selectedTimeSlot != null &&
-                    selectedTimeSlot.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  _buildInfoRow(
-                    context,
-                    'time'.tr(),
-                    formatEventTimeSlotRange12h(
-                      selectedTimeSlot,
-                      context.locale.toString(),
-                    ),
-                    Iconsax.clock,
-                    const Color(0xFFF59E0B),
+                if (selectedTimeSlot != null && selectedTimeSlot.isNotEmpty)
+                  _InviteLine(
+                    emoji: '⏰',
+                    label: 'time'.tr(),
+                    value:
+                        '$_lri${formatEventTimeSlotRange12h(selectedTimeSlot, 'en')}$_pdi',
                   ),
-                ],
-                const SizedBox(height: 14),
-                _buildInfoRow(
-                  context,
-                  'duration'.tr(),
-                  'duration_hours_value'.tr(
+                _InviteLine(
+                  emoji: '⏳',
+                  label: 'duration'.tr(),
+                  value: 'duration_hours_value'.tr(
                     args: [request.durationHours.toString()],
                   ),
-                  Iconsax.timer,
-                  const Color(0xFF06B6D4),
                 ),
-                const SizedBox(height: 14),
-                _buildInfoRow(
-                  context,
-                  'persons_count'.tr(),
-                  'persons_count_value'.tr(args: [request.persons.toString()]),
-                  Iconsax.people,
-                  const Color(0xFF3B82F6),
+                _InviteLine(
+                  emoji: '👥',
+                  label: 'persons_count'.tr(),
+                  value: 'persons_count_value'.tr(
+                    args: [request.persons.toString()],
+                  ),
                 ),
-                if (effectivePaymentOption != null) ...[
-                  const SizedBox(height: 14),
-                  _buildInfoRow(
-                    context,
-                    'event_payment_option'.tr(),
-                    _paymentOptionLabel(effectivePaymentOption, depositAmount),
-                    Iconsax.wallet_3,
-                    const Color(0xFF10B981),
+                if (effectivePaymentOption != null)
+                  _InviteLine(
+                    emoji: '💳',
+                    label: 'event_payment_option'.tr(),
+                    value: _paymentOptionLabel(
+                      effectivePaymentOption,
+                      depositAmount,
+                    ),
                   ),
-                ],
-                if (request.hallId != null) ...[
-                  const SizedBox(height: 14),
-                  _buildInfoRow(
-                    context,
-                    'hall'.tr(),
-                    request.hallId!,
-                    Iconsax.home,
-                    const Color(0xFF10B981),
+                if (request.hallId != null)
+                  _InviteLine(
+                    emoji: '🏛️',
+                    label: 'hall'.tr(),
+                    value: '$_lri${request.hallId!}$_pdi',
                   ),
-                ],
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
 
-          // Price Card
-          if (grandTotal > 0 || request.quotedPrice != null)
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [
-                    AppColors.primaryOrange.withOpacity(0.1),
-                    AppColors.primaryRed.withOpacity(0.05),
+          // Party budget
+          if (grandTotal > 0 || request.quotedPrice != null) ...[
+            enter(
+              _PaperCard(
+                emoji: '💰',
+                title: 'price_summary'.tr(),
+                child: Column(
+                  children: [
+                    _buildPriceLine('event_hall_rental'.tr(), hallRental),
+                    if (addonsSubtotal > 0) ...[
+                      const SizedBox(height: 10),
+                      _buildPriceLine(
+                        'event_addons_total'.tr(),
+                        addonsSubtotal,
+                      ),
+                    ],
+                    if (request.quotedPrice != null &&
+                        request.quotedPrice! > 0 &&
+                        (request.quotedPrice! - grandTotal).abs() > 0.01) ...[
+                      const SizedBox(height: 10),
+                      _buildPriceLine(
+                        'quoted_price'.tr(),
+                        request.quotedPrice!,
+                      ),
+                    ],
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 14),
+                      child: _DashedRule(),
+                    ),
+                    _buildPriceLine(
+                      'event_grand_total'.tr(),
+                      grandTotal,
+                      isEmphasized: true,
+                    ),
+                    if (showDepositBreakdown) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: _sun.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: _sun.withValues(alpha: 0.5),
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            _buildPriceLine(
+                              'event_deposit_now'.tr(),
+                              payableAmount > 0 ? payableAmount : depositAmount,
+                              valueColor: _ember.first,
+                              emoji: '🪙',
+                            ),
+                            const SizedBox(height: 10),
+                            _buildPriceLine(
+                              'event_remaining_later'.tr(),
+                              remainingAmount,
+                              valueColor: _brown,
+                              emoji: '🕰️',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: AppColors.primaryOrange.withOpacity(0.2),
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryOrange.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      Iconsax.money_recive,
-                      size: 24,
-                      color: AppColors.primaryOrange,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'price_summary'.tr(),
-                          style: const TextStyle(
-                            fontFamily: 'MontserratArabic',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        _buildPriceLine('event_hall_rental'.tr(), hallRental),
-                        if (addonsSubtotal > 0) ...[
-                          const SizedBox(height: 8),
-                          _buildPriceLine(
-                            'event_addons_total'.tr(),
-                            addonsSubtotal,
-                          ),
-                        ],
-                        if (request.quotedPrice != null &&
-                            request.quotedPrice! > 0 &&
-                            (request.quotedPrice! - grandTotal).abs() >
-                                0.01) ...[
-                          const SizedBox(height: 8),
-                          _buildPriceLine(
-                            'quoted_price'.tr(),
-                            request.quotedPrice!,
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        Divider(
-                          color: AppColors.primaryOrange.withOpacity(0.15),
-                        ),
-                        const SizedBox(height: 12),
-                        _buildPriceLine(
-                          'event_grand_total'.tr(),
-                          grandTotal,
-                          isEmphasized: true,
-                        ),
-                        if (showDepositBreakdown) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: AppColors.luxuryGold.withOpacity(0.08),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Column(
-                              children: [
-                                _buildPriceLine(
-                                  'event_deposit_now'.tr(),
-                                  payableAmount > 0
-                                      ? payableAmount
-                                      : depositAmount,
-                                  valueColor: AppColors.luxuryGold,
-                                ),
-                                const SizedBox(height: 8),
-                                _buildPriceLine(
-                                  'event_remaining_later'.tr(),
-                                  remainingAmount,
-                                  valueColor: const Color(0xFF64748B),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
               ),
             ),
-          if (grandTotal > 0 || request.quotedPrice != null)
-            const SizedBox(height: 16),
-
-          // Notes Card (if exists)
-          if (request.notes != null && request.notes!.isNotEmpty) ...[
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildInfoSectionHeader(
-                    context,
-                    icon: Iconsax.note,
-                    title: 'notes'.tr(),
-                    color: const Color(0xFFF59E0B),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    request.notes!,
-                    style: const TextStyle(
-                      fontFamily: 'MontserratArabic',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF475569),
-                      height: 1.6,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
           ],
 
-          // Add-ons Card (if exists)
+          // الفاتورة الإلكترونية (زاتكا) - بعد اكتمال الدفع
+          if (_isPaymentCompletedStatus(request.status))
+            EInvoiceCard(recordId: request.id, source: EInvoiceSource.event),
+
+          // P.S. note
+          if (request.notes != null && request.notes!.isNotEmpty) ...[
+            enter(_PsNote(text: request.notes!)),
+            const SizedBox(height: 18),
+          ],
+
+          // Party favours
           if (request.addOns != null && request.addOns!.isNotEmpty) ...[
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildInfoSectionHeader(
-                    context,
-                    icon: Iconsax.box,
-                    title: 'add_ons'.tr(),
-                    color: const Color(0xFFEC4899),
-                  ),
-                  const SizedBox(height: 14),
-                  ...request.addOns!.map((addon) {
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(12),
+            enter(
+              _PaperCard(
+                emoji: '🎈',
+                title: 'add_ons'.tr(),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < request.addOns!.length; i++)
+                      _buildAddonRow(
+                        request.addOns![i],
+                        index: i,
+                        last: i == request.addOns!.length - 1,
                       ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEC4899).withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Icon(
-                              Iconsax.add,
-                              size: 14,
-                              color: const Color(0xFFEC4899),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              addon['name'] ?? '',
-                              style: const TextStyle(
-                                fontFamily: 'MontserratArabic',
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF1E293B),
-                              ),
-                            ),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                'x${addon['quantity'] ?? 1}',
-                                style: TextStyle(
-                                  fontFamily: 'MontserratArabic',
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primaryOrange,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${_formatCurrency(_addonLineTotal(addon))} ${'currency'.tr()}',
-                                style: const TextStyle(
-                                  fontFamily: 'MontserratArabic',
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF64748B),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
-                ],
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
           ],
 
           // Tickets Card (if exists)
@@ -808,81 +585,67 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
           ],
 
           // Action Buttons based on status
-          _buildActionButtons(context, request),
-          const SizedBox(height: 32),
+          enter(_buildActionButtons(context, request)),
+          const SizedBox(height: 36),
         ],
       ),
     );
   }
 
-  Widget _buildInfoSectionHeader(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required Color color,
+  Widget _buildAddonRow(
+    Map<String, dynamic> addon, {
+    required int index,
+    required bool last,
   }) {
-    return Row(
+    const favours = ['🎈', '🎁', '🍿', '🧁', '🎊'];
+    return Column(
       children: [
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, size: 18, color: color),
-        ),
-        const SizedBox(width: 12),
-        Text(
-          title,
-          style: const TextStyle(
-            fontFamily: 'MontserratArabic',
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: Color(0xFF1E293B),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildInfoRow(
-    BuildContext context,
-    String label,
-    String value,
-    IconData icon,
-    Color color,
-  ) {
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.08),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(icon, size: 16, color: color),
-        ),
-        const SizedBox(width: 12),
-        Text(
-          '$label: ',
-          style: const TextStyle(
-            fontFamily: 'MontserratArabic',
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: Color(0xFF64748B),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(
-              fontFamily: 'MontserratArabic',
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF1E293B),
+        Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: _peach.withValues(alpha: 0.6),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                favours[index % favours.length],
+                style: const TextStyle(fontSize: 18),
+              ),
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                addon['name'] ?? '',
+                style: _font(14, FontWeight.w800, _ink),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                color: _ember.first.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '×${addon['quantity'] ?? 1}',
+                textDirection: TextDirection.ltr,
+                style: _font(12, FontWeight.w900, _ember.first),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              '${_formatCurrency(_addonLineTotal(addon))} ${'currency'.tr()}',
+              style: _font(13, FontWeight.w800, _brown),
+            ),
+          ],
         ),
+        if (!last)
+          const Padding(
+            padding: EdgeInsetsDirectional.only(start: 52, top: 10, bottom: 10),
+            child: Divider(height: 1, color: _peach),
+          ),
       ],
     );
   }
@@ -892,19 +655,35 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
     double value, {
     Color? valueColor,
     bool isEmphasized = false,
+    String? emoji,
   }) {
+    final amount = Text(
+      '${_formatCurrency(value)} ${'currency'.tr()}',
+      style: _font(
+        isEmphasized ? 22 : 14,
+        FontWeight.w900,
+        isEmphasized ? Colors.white : (valueColor ?? _ink),
+      ),
+      textAlign: TextAlign.end,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      softWrap: false,
+    );
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+        if (emoji != null) ...[
+          Text(emoji, style: const TextStyle(fontSize: 15)),
+          const SizedBox(width: 8),
+        ],
         Expanded(
           flex: 3,
           child: Text(
             label,
-            style: TextStyle(
-              fontFamily: 'MontserratArabic',
-              fontSize: isEmphasized ? 15 : 13,
-              fontWeight: isEmphasized ? FontWeight.w700 : FontWeight.w500,
-              color: const Color(0xFF475569),
+            style: _font(
+              isEmphasized ? 15 : 13,
+              isEmphasized ? FontWeight.w900 : FontWeight.w700,
+              isEmphasized ? _ink : _brown,
             ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -913,21 +692,13 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
         const SizedBox(width: 8),
         Expanded(
           flex: 2,
-          child: Text(
-            '${_formatCurrency(value)} ${'currency'.tr()}',
-            style: TextStyle(
-              fontFamily: 'MontserratArabic',
-              fontSize: isEmphasized ? 18 : 14,
-              fontWeight: FontWeight.w800,
-              color:
-                  valueColor ??
-                  (isEmphasized ? AppColors.primaryRed : const Color(0xFF1E293B)),
-            ),
-            textAlign: TextAlign.end,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            softWrap: false,
-          ),
+          child: isEmphasized
+              ? ShaderMask(
+                  shaderCallback: (r) =>
+                      const LinearGradient(colors: _ember).createShader(r),
+                  child: amount,
+                )
+              : amount,
         ),
       ],
     );
@@ -949,53 +720,29 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
 
     if (payableAmount > 0 && !_isPaymentCompletedStatus(request.status)) {
       return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Pay Now Button
-          GestureDetector(
-            onTap: () {
-              HapticFeedback.heavyImpact();
-              _showPaymentMethodDialog(
-                context,
-                request,
-                fallbackAmount: payableAmount,
-              );
-            },
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 18),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [AppColors.primaryOrange, AppColors.primaryRed],
-                ),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primaryRed.withOpacity(0.4),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
+          _EmberButton(
+                icon: Iconsax.wallet_3,
+                label: isDepositFlow
+                    ? 'event_deposit_now'.tr()
+                    : 'pay_now'.tr(),
+                onTap: () {
+                  HapticFeedback.heavyImpact();
+                  _showPaymentMethodDialog(
+                    context,
+                    request,
+                    fallbackAmount: payableAmount,
+                  );
+                },
+              )
+              .animate(onPlay: (c) => c.repeat())
+              .shimmer(
+                delay: 1600.ms,
+                duration: 1200.ms,
+                color: Colors.white.withValues(alpha: 0.35),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Iconsax.wallet_3, size: 22, color: Colors.white),
-                  const SizedBox(width: 10),
-                  Text(
-                    isDepositFlow ? 'event_deposit_now'.tr() : 'pay_now'.tr(),
-                    style: const TextStyle(
-                      fontFamily: 'MontserratArabic',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
           const SizedBox(height: 12),
           // Contact Us Button
           GestureDetector(
@@ -1005,7 +752,7 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
                 SnackBar(
                   content: Row(
                     children: [
-                      Icon(Iconsax.call, color: Colors.white, size: 20),
+                      const Icon(Iconsax.call, color: Colors.white, size: 20),
                       const SizedBox(width: 12),
                       Expanded(child: Text('contact_us_phone'.tr())),
                     ],
@@ -1016,26 +763,20 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
               );
             },
             child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 16),
+              height: 54,
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.luxuryBorderRose, width: 2),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: _peach, width: 1.5),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Iconsax.call, size: 20, color: AppColors.primaryRed),
+                  const Text('📞', style: TextStyle(fontSize: 18)),
                   const SizedBox(width: 10),
                   Text(
                     'contact_us'.tr(),
-                    style: TextStyle(
-                      fontFamily: 'MontserratArabic',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primaryRed,
-                    ),
+                    style: _font(15, FontWeight.w900, _ink),
                   ),
                 ],
               ),
@@ -1052,43 +793,34 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
           : 'payment_received_wait_confirm'.tr();
       return _buildStatusCard(
         context,
-        icon: Iconsax.clock,
-        iconColor: const Color(0xFF3B82F6),
-        backgroundColor: const Color(0xFFEFF6FF),
+        emoji: '⏳',
+        color: _ember.first,
         title: isDepositFlow
             ? 'status_deposit_paid'.tr()
             : 'waiting_confirmation'.tr(),
         subtitle: isDepositFlow
             ? depositSubtitle
             : 'payment_received_wait_confirm'.tr(),
-        titleColor: const Color(0xFF1D4ED8),
-        subtitleColor: const Color(0xFF3B82F6),
       );
     }
 
     if (request.status == EventRequestStatus.confirmed) {
       return _buildStatusCard(
         context,
-        icon: Iconsax.tick_circle,
-        iconColor: AppColors.successColor,
-        backgroundColor: const Color(0xFFDCFCE7),
+        emoji: '🥳',
+        color: _green,
         title: 'confirmed'.tr(),
         subtitle: 'event_confirmed_success'.tr(),
-        titleColor: const Color(0xFF15803D),
-        subtitleColor: const Color(0xFF22C55E),
       );
     }
 
     if (request.status == EventRequestStatus.rejected) {
       return _buildStatusCard(
         context,
-        icon: Iconsax.close_circle,
-        iconColor: Colors.red.shade700,
-        backgroundColor: Colors.red.shade50,
+        emoji: '😔',
+        color: _ember.last,
         title: 'request_rejected'.tr(),
         subtitle: 'request_rejected_create_new'.tr(),
-        titleColor: Colors.red.shade700,
-        subtitleColor: Colors.red.shade600,
       );
     }
 
@@ -1096,13 +828,10 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
         request.status == EventRequestStatus.underReview) {
       return _buildStatusCard(
         context,
-        icon: Iconsax.clock,
-        iconColor: const Color(0xFFF59E0B),
-        backgroundColor: const Color(0xFFFEF9C3),
+        emoji: '🧐',
+        color: _ember.first,
         title: 'under_review'.tr(),
         subtitle: 'request_under_review_quote_soon'.tr(),
-        titleColor: const Color(0xFFB45309),
-        subtitleColor: const Color(0xFFF59E0B),
       );
     }
 
@@ -1114,55 +843,56 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
     return value.toStringAsFixed(2);
   }
 
+  /// The host's reply, written on a small card pinned under the invitation.
   Widget _buildStatusCard(
     BuildContext context, {
-    required IconData icon,
-    required Color iconColor,
-    required Color backgroundColor,
+    required String emoji,
+    required Color color,
     required String title,
     required String subtitle,
-    required Color titleColor,
-    required Color subtitleColor,
   }) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: color.withValues(alpha: 0.35), width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.12),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(12),
+            width: 54,
+            height: 54,
             decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.15),
+              color: color.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: iconColor, size: 24),
+            alignment: Alignment.center,
+            child: Text(emoji, style: const TextStyle(fontSize: 26))
+                .animate(onPlay: (c) => c.repeat(reverse: true))
+                .scale(
+                  begin: const Offset(0.9, 0.9),
+                  end: const Offset(1.08, 1.08),
+                  duration: 900.ms,
+                ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontFamily: 'MontserratArabic',
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: titleColor,
-                  ),
-                ),
+                Text(title, style: _font(16, FontWeight.w900, color)),
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: TextStyle(
-                    fontFamily: 'MontserratArabic',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: subtitleColor,
-                  ),
+                  style: _font(13, FontWeight.w600, _brown, h: 1.5),
                 ),
               ],
             ),
@@ -1180,71 +910,38 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [
-                AppColors.primaryOrange.withOpacity(0.08),
-                AppColors.primaryRed.withOpacity(0.04),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(16),
-          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
           child: Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryOrange.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Iconsax.ticket,
-                  color: AppColors.primaryOrange,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 14),
+              const Text('🎟️', style: TextStyle(fontSize: 22)),
+              const SizedBox(width: 10),
               Text(
                 'your_tickets'.tr(),
-                style: const TextStyle(
-                  fontFamily: 'MontserratArabic',
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF1E293B),
-                ),
+                style: _font(18, FontWeight.w900, _ink),
               ),
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
+                  horizontal: 11,
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryOrange,
+                  gradient: const LinearGradient(colors: _ember),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   '${_tickets.length}',
-                  style: const TextStyle(
-                    fontFamily: 'MontserratArabic',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
+                  style: _font(13, FontWeight.w900, Colors.white),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
         if (_loadingTickets)
-          const Padding(
-            padding: EdgeInsets.all(32),
-            child: Center(child: CircularProgressIndicator()),
+          Padding(
+            padding: const EdgeInsets.all(32),
+            child: Center(child: CircularProgressIndicator(color: _ember.last)),
           )
         else
           ...List.generate(_tickets.length, (index) {
@@ -1280,11 +977,12 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
                     showDialog(
                       context: context,
                       builder: (dialogContext) => Dialog(
+                        backgroundColor: _cream,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(28),
                         ),
                         child: Padding(
-                          padding: const EdgeInsets.all(20),
+                          padding: const EdgeInsets.all(22),
                           child: SingleChildScrollView(
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
@@ -1293,43 +991,57 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
                                 Row(
                                   children: [
                                     Container(
-                                      padding: const EdgeInsets.all(10),
+                                      width: 44,
+                                      height: 44,
                                       decoration: BoxDecoration(
-                                        color: AppColors.primaryOrange
-                                            .withOpacity(0.1),
-                                        borderRadius: BorderRadius.circular(12),
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: _peach,
+                                          width: 1.5,
+                                        ),
                                       ),
-                                      child: Icon(
-                                        Iconsax.barcode,
-                                        color: AppColors.primaryOrange,
+                                      alignment: Alignment.center,
+                                      child: const Text(
+                                        '📱',
+                                        style: TextStyle(fontSize: 20),
                                       ),
                                     ),
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Text(
                                         'qr_code'.tr(),
-                                        style: const TextStyle(
-                                          fontFamily: 'MontserratArabic',
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.w800,
-                                          color: Color(0xFF1E293B),
-                                        ),
+                                        style: _font(18, FontWeight.w900, _ink),
                                       ),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 20),
-                                if (qr.startsWith('data:image'))
-                                  Image.memory(base64Decode(qr.split(',').last))
-                                else
-                                  SelectableText(
-                                    qr,
-                                    style: const TextStyle(
-                                      fontFamily: 'monospace',
+                                const SizedBox(height: 18),
+                                Container(
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(22),
+                                    border: Border.all(
+                                      color: _peach,
+                                      width: 1.5,
                                     ),
                                   ),
-                                const SizedBox(height: 20),
-                                GestureDetector(
+                                  child: qr.startsWith('data:image')
+                                      ? Image.memory(
+                                          base64Decode(qr.split(',').last),
+                                        )
+                                      : SelectableText(
+                                          qr,
+                                          style: const TextStyle(
+                                            fontFamily: 'monospace',
+                                          ),
+                                        ),
+                                ),
+                                const SizedBox(height: 18),
+                                _EmberButton(
+                                  icon: Iconsax.share,
+                                  label: 'share'.tr(),
                                   onTap: () async {
                                     try {
                                       HapticFeedback.selectionClick();
@@ -1352,51 +1064,13 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
                                       );
                                     }
                                   },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 14,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          AppColors.primaryOrange,
-                                          AppColors.primaryRed,
-                                        ],
-                                      ),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        const Icon(
-                                          Iconsax.share,
-                                          size: 18,
-                                          color: Colors.white,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          'share'.tr(),
-                                          style: const TextStyle(
-                                            fontFamily: 'MontserratArabic',
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 14,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 8),
                                 TextButton(
                                   onPressed: () => Navigator.pop(dialogContext),
                                   child: Text(
                                     'close'.tr(),
-                                    style: TextStyle(
-                                      fontFamily: 'MontserratArabic',
-                                      color: AppColors.greyMedium,
-                                    ),
+                                    style: _font(14, FontWeight.w800, _brown),
                                   ),
                                 ),
                               ],
@@ -1423,7 +1097,7 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
                     SnackBar(
                       content: Row(
                         children: [
-                          Icon(
+                          const Icon(
                             Iconsax.tick_circle,
                             color: Colors.white,
                             size: 20,
@@ -1480,13 +1154,10 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => Container(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(24),
-            topRight: Radius.circular(24),
-          ),
+          color: _cream,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1494,25 +1165,40 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
           children: [
             Center(
               child: Container(
-                width: 40,
-                height: 4,
+                width: 44,
+                height: 5,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE2E8F0),
-                  borderRadius: BorderRadius.circular(2),
+                  color: _peach,
+                  borderRadius: BorderRadius.circular(3),
                 ),
               ),
             ),
-            const SizedBox(height: 20),
-            Text(
-              'select_payment_method'.tr(),
-              style: const TextStyle(
-                fontFamily: 'MontserratArabic',
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1E293B),
-              ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'select_payment_method'.tr(),
+                    style: _font(20, FontWeight.w900, _ink),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: _ember),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '${_formatCurrency(payableAmount)} ${'currency'.tr()}',
+                    style: _font(13, FontWeight.w900, Colors.white),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             BlocProvider(
               create: (_) {
                 final cubit = GetIt.instance<WalletCubit>();
@@ -1535,8 +1221,7 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
                     children: [
                       _buildPaymentMethodTile(
                         context: sheetContext,
-                        icon: Iconsax.card,
-                        iconColor: const Color(0xFF3B82F6),
+                        emoji: '💳',
                         title: 'credit_card'.tr(),
                         subtitle: 'visa_mastercard'.tr(),
                         onTap: () {
@@ -1552,8 +1237,7 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
                       const SizedBox(height: 12),
                       _buildPaymentMethodTile(
                         context: sheetContext,
-                        icon: Iconsax.wallet_3,
-                        iconColor: AppColors.luxuryGold,
+                        emoji: '👛',
                         title: 'pay_with_wallet'.tr(),
                         subtitle: currentHasEnoughBalance
                             ? '${'wallet_balance'.tr()}: ${formatWalletMoney(currentBalance, 'currency'.tr())}'
@@ -1589,8 +1273,7 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
 
   Widget _buildPaymentMethodTile({
     required BuildContext context,
-    required IconData icon,
-    required Color iconColor,
+    required String emoji,
     required String title,
     required String subtitle,
     VoidCallback? onTap,
@@ -1603,68 +1286,52 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
               onTap?.call();
             }
           : null,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: enabled ? Colors.white : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: enabled ? const Color(0xFFE2E8F0) : const Color(0xFFF1F5F9),
+      child: Opacity(
+        opacity: enabled ? 1 : 0.55,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: _peach, width: 1.5),
           ),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: iconColor.withOpacity(enabled ? 0.12 : 0.05),
-                borderRadius: BorderRadius.circular(12),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: _peach.withValues(alpha: 0.6),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(emoji, style: const TextStyle(fontSize: 22)),
               ),
-              child: Icon(
-                icon,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: _font(15, FontWeight.w900, _ink)),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: _font(
+                        12,
+                        FontWeight.w600,
+                        enabled ? _brown : _ember.last,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                enabled ? Icons.chevron_right_rounded : Iconsax.lock_1,
                 size: 22,
-                color: enabled ? iconColor : const Color(0xFFCBD5E1),
+                color: _brown,
               ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontFamily: 'MontserratArabic',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: enabled
-                          ? const Color(0xFF1E293B)
-                          : const Color(0xFF94A3B8),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontFamily: 'MontserratArabic',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: enabled
-                          ? const Color(0xFF64748B)
-                          : const Color(0xFFCBD5E1),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Iconsax.arrow_right_1,
-              size: 20,
-              color: enabled
-                  ? const Color(0xFF94A3B8)
-                  : const Color(0xFFCBD5E1),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1707,7 +1374,7 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
                     SnackBar(
                       content: Row(
                         children: [
-                          Icon(
+                          const Icon(
                             Iconsax.tick_circle,
                             color: Colors.white,
                             size: 20,
@@ -1720,42 +1387,35 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
                       ),
                       duration: const Duration(seconds: 5),
                       backgroundColor: const Color(0xFF3B82F6),
-                      action: SnackBarAction(
-                        label: 'verify_status'.tr(),
-                        textColor: Colors.white,
-                        onPressed: () {
-                          paymentCubit.checkPaymentStatus(
-                            eventRequestId: request.id,
-                            paymentId: state.intent.paymentId,
-                            chargeId: state.intent.chargeId,
-                          );
-                        },
+                    ),
+                  );
+                }
+              } else if (method == 'samsung_pay' ||
+                  state.intent.isEmbeddedWalletFlow) {
+                WidgetsBinding.instance.addPostFrameCallback((_) async {
+                  if (!dialogContext.mounted) return;
+                  Navigator.pop(dialogContext);
+                  if (!pageContext.mounted) return;
+                  final payable =
+                      state.intent.amount ??
+                      _payableAmountForUi(request, fallbackAmount);
+                  final paid = await Navigator.of(pageContext).push<bool>(
+                    MaterialPageRoute<bool>(
+                      builder: (_) => SamsungPayPaymentPage(
+                        eventRequestId: request.id,
+                        paymentId: state.intent.paymentId,
+                        amount: payable,
+                        walletSessionData: state.intent.walletSessionData,
                       ),
                     ),
                   );
-
-                  _paymentStatusTimer?.cancel();
-                  _paymentStatusTimer = Timer.periodic(
-                    const Duration(seconds: 10),
-                    (timer) async {
-                      if (!pageContext.mounted) {
-                        timer.cancel();
-                        return;
-                      }
-
-                      paymentCubit.checkPaymentStatus(
-                        eventRequestId: request.id,
-                        paymentId: state.intent.paymentId,
-                        chargeId: state.intent.chargeId,
-                      );
-
-                      if (timer.tick >= 30) {
-                        timer.cancel();
-                        _paymentStatusTimer = null;
-                      }
-                    },
-                  );
-                }
+                  if (!pageContext.mounted || paid != true) return;
+                  setState(() {
+                    _lastLoadedRequestId = null;
+                    _tickets = [];
+                  });
+                  pageContext.read<EventRequestCubit>().getRequest(request.id);
+                });
               } else if (method == 'credit_card') {
                 WidgetsBinding.instance.addPostFrameCallback((_) async {
                   if (!dialogContext.mounted) return;
@@ -1780,7 +1440,7 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
                       SnackBar(
                         content: Row(
                           children: [
-                            Icon(
+                            const Icon(
                               Iconsax.tick_circle,
                               color: Colors.white,
                               size: 20,
@@ -1822,7 +1482,7 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
                   SnackBar(
                     content: Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Iconsax.tick_circle,
                           color: Colors.white,
                           size: 20,
@@ -1853,7 +1513,11 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
                   SnackBar(
                     content: Row(
                       children: [
-                        Icon(Iconsax.warning_2, color: Colors.white, size: 20),
+                        const Icon(
+                          Iconsax.warning_2,
+                          color: Colors.white,
+                          size: 20,
+                        ),
                         const SizedBox(width: 12),
                         Expanded(child: Text(state.message)),
                       ],
@@ -1866,40 +1530,36 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
           },
           builder: (context, state) {
             return Dialog(
+              backgroundColor: _cream,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(28),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(32),
+                padding: const EdgeInsets.all(30),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    const Text('💳', style: TextStyle(fontSize: 44))
+                        .animate(onPlay: (c) => c.repeat(reverse: true))
+                        .moveY(begin: 0, end: -8, duration: 600.ms),
+                    const SizedBox(height: 16),
                     SizedBox(
-                      width: 56,
-                      height: 56,
+                      width: 26,
+                      height: 26,
                       child: CircularProgressIndicator(
                         strokeWidth: 3,
-                        color: AppColors.primaryRed,
+                        color: _ember.last,
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 18),
                     Text(
                       'processing_payment'.tr(),
-                      style: const TextStyle(
-                        fontFamily: 'MontserratArabic',
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1E293B),
-                      ),
+                      style: _font(16, FontWeight.w900, _ink),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
                       'please_wait'.tr(),
-                      style: const TextStyle(
-                        fontFamily: 'MontserratArabic',
-                        fontSize: 13,
-                        color: Color(0xFF64748B),
-                      ),
+                      style: _font(13, FontWeight.w600, _brown),
                     ),
                   ],
                 ),
@@ -2043,4 +1703,602 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
     if (value is num) return value.toDouble();
     return double.tryParse(value?.toString() ?? '') ?? 0;
   }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _peach, width: 1.5),
+              ),
+              child: const Icon(
+                Icons.arrow_back_rounded,
+                color: _ink,
+                size: 20,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              'event_request_details_title'.tr(),
+              style: _font(24, FontWeight.w900, _ink),
+            ),
+          ),
+          const Text('🎉', style: TextStyle(fontSize: 30))
+              .animate(onPlay: (c) => c.repeat(reverse: true))
+              .rotate(begin: -0.06, end: 0.06, duration: 900.ms),
+        ],
+      ),
+    );
+  }
+}
+
+/// A party invitation: an ember envelope flap folded over the top with the
+/// event's wax seal, confetti around it, the details written as invitation
+/// lines and an RSVP box ticked with the request status.
+class _InvitationCard extends StatelessWidget {
+  const _InvitationCard({required this.request, required this.lines});
+
+  final EventRequestEntity request;
+  final List<_InviteLine> lines;
+
+  static const _flap = 92.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final shortId = request.id.length > 8
+        ? request.id.substring(0, 8)
+        : request.id;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: _peach, width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: _ember.first.withValues(alpha: 0.12),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(29),
+        child: Stack(
+          children: [
+            // Confetti scattered over the paper.
+            const Positioned.fill(
+              child: CustomPaint(painter: _ConfettiPainter()),
+            ),
+            // The flap, folded down over the top edge.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: _flap,
+              child: const CustomPaint(painter: _FlapPainter()),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Wax seal at the tip of the flap.
+                Padding(
+                  padding: const EdgeInsets.only(top: _flap - 34),
+                  child: Center(
+                    child:
+                        Container(
+                              width: 68,
+                              height: 68,
+                              decoration: BoxDecoration(
+                                color: _sun,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 4,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: _ember.last.withValues(alpha: 0.25),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ],
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                _EventRequestDetailsHelper.getEventTypeEmoji(
+                                  request.type,
+                                ),
+                                style: const TextStyle(fontSize: 32),
+                              ),
+                            )
+                            .animate()
+                            .scale(
+                              begin: const Offset(0.3, 0.3),
+                              end: const Offset(1, 1),
+                              duration: 650.ms,
+                              curve: Curves.elasticOut,
+                            )
+                            .then()
+                            .shake(hz: 3, rotation: 0.05, duration: 500.ms),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'event_invite_you_are_invited'.tr(),
+                  textAlign: TextAlign.center,
+                  style: _font(13, FontWeight.w800, _brown),
+                ),
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: ShaderMask(
+                    shaderCallback: (r) =>
+                        const LinearGradient(colors: _ember).createShader(r),
+                    child: Text(
+                      _EventRequestDetailsHelper.getEventTypeTranslation(
+                        request.type,
+                      ),
+                      textAlign: TextAlign.center,
+                      style: _font(30, FontWeight.w900, Colors.white, h: 1.25),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _cream,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: _peach),
+                    ),
+                    child: Text(
+                      '#$shortId',
+                      textDirection: TextDirection.ltr,
+                      style: _font(11, FontWeight.w800, _brown),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  '✦  ✦  ✦',
+                  textAlign: TextAlign.center,
+                  style: _font(12, FontWeight.w900, _peach),
+                ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < lines.length; i++)
+                        lines[i]
+                            .animate(delay: (250 + 70 * i).ms)
+                            .fadeIn(duration: 300.ms)
+                            .slideX(begin: 0.05, end: 0),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _RsvpBox(status: request.status),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One line of the invitation: emoji, label, a dotted leader, the value.
+class _InviteLine extends StatelessWidget {
+  const _InviteLine({
+    required this.emoji,
+    required this.label,
+    required this.value,
+  });
+
+  final String emoji;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(emoji, style: const TextStyle(fontSize: 16)),
+            const SizedBox(width: 8),
+            Text(label, style: _font(13, FontWeight.w700, _brown)),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: SizedBox(
+                height: 4,
+                child: CustomPaint(painter: _DotLeaderPainter()),
+              ),
+            ),
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.55),
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                style: _font(14, FontWeight.w900, _ink, h: 1.35),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The reply slip at the bottom of the invitation, its box ticked with the
+/// request status like a hand-filled RSVP.
+class _RsvpBox extends StatelessWidget {
+  const _RsvpBox({required this.status});
+
+  final EventRequestStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final rsvp = _rsvpOf(status);
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      decoration: BoxDecoration(color: _cream.withValues(alpha: 0.7)),
+      child: Column(
+        children: [
+          const _DashedRule(),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Text(
+                'event_invite_rsvp'.tr(),
+                style: _font(13, FontWeight.w900, _brown),
+              ),
+              const Spacer(),
+              Transform.rotate(
+                angle: -0.05,
+                child:
+                    Container(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                            8,
+                            6,
+                            14,
+                            6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: rsvp.color, width: 2),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  color: rsvp.color,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Icon(
+                                  Icons.check_rounded,
+                                  size: 16,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                rsvp.label,
+                                style: _font(14, FontWeight.w900, rsvp.color),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                rsvp.emoji,
+                                style: const TextStyle(fontSize: 16),
+                              ),
+                            ],
+                          ),
+                        )
+                        .animate(delay: 700.ms)
+                        .scale(
+                          begin: const Offset(1.6, 1.6),
+                          end: const Offset(1, 1),
+                          duration: 380.ms,
+                          curve: Curves.easeOutBack,
+                        )
+                        .fadeIn(duration: 200.ms),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// White paper card with an emoji heading, used for the budget and favours.
+class _PaperCard extends StatelessWidget {
+  const _PaperCard({
+    required this.emoji,
+    required this.title,
+    required this.child,
+  });
+
+  final String emoji;
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: _peach, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text(emoji, style: const TextStyle(fontSize: 20)),
+              const SizedBox(width: 8),
+              Text(title, style: _font(16, FontWeight.w900, _ink)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// The notes, written as a sun-yellow P.S. pinned at a slight angle.
+class _PsNote extends StatelessWidget {
+  const _PsNote({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: -0.012,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF1C9),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: _sun.withValues(alpha: 0.6), width: 1.5),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'P.S.',
+                  textDirection: TextDirection.ltr,
+                  style: _font(16, FontWeight.w900, _ember.first),
+                ),
+                const SizedBox(width: 8),
+                Text('notes'.tr(), style: _font(14, FontWeight.w900, _ink)),
+                const Spacer(),
+                const Text('📌', style: TextStyle(fontSize: 18)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(text, style: _font(14, FontWeight.w600, _ink, h: 1.6)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EmberButton extends StatelessWidget {
+  const _EmberButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.compact = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: compact ? 48 : 56,
+        padding: EdgeInsets.symmetric(horizontal: compact ? 26 : 0),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: _ember),
+          borderRadius: BorderRadius.circular(compact ? 30 : 20),
+          boxShadow: [
+            BoxShadow(
+              color: _ember.last.withValues(alpha: 0.3),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 20, color: Colors.white),
+            const SizedBox(width: 10),
+            Text(label, style: _font(16, FontWeight.w900, Colors.white)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedRule extends StatelessWidget {
+  const _DashedRule();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(
+      height: 2,
+      width: double.infinity,
+      child: CustomPaint(painter: _DashPainter()),
+    );
+  }
+}
+
+class _DashPainter extends CustomPainter {
+  const _DashPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = _peach
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    for (double x = 0; x < size.width; x += 10) {
+      canvas.drawLine(
+        Offset(x, size.height / 2),
+        Offset(math.min(x + 5, size.width), size.height / 2),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _DotLeaderPainter extends CustomPainter {
+  const _DotLeaderPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = _peach;
+    for (double x = 2; x < size.width; x += 6) {
+      canvas.drawCircle(Offset(x, size.height / 2), 1.3, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Envelope flap: an ember triangle hanging from the top edge with a soft
+/// fold line along both sides.
+class _FlapPainter extends CustomPainter {
+  const _FlapPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tip = Offset(size.width / 2, size.height);
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(tip.dx, tip.dy)
+      ..close();
+
+    canvas.drawShadow(path, _ember.last, 6, false);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: _ember,
+        ).createShader(Offset.zero & size),
+    );
+
+    final fold = Paint()
+      ..color = Colors.white.withValues(alpha: 0.35)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    canvas.drawLine(const Offset(18, 6), Offset(tip.dx, tip.dy - 12), fold);
+    canvas.drawLine(
+      Offset(size.width - 18, 6),
+      Offset(tip.dx, tip.dy - 12),
+      fold,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Fixed scatter of confetti bits, placed by fraction of the card so it
+/// looks the same on every screen.
+class _ConfettiPainter extends CustomPainter {
+  const _ConfettiPainter();
+
+  static const _bits = <(double, double, double, int)>[
+    (0.06, 0.16, 0.6, 0),
+    (0.14, 0.09, -0.4, 2),
+    (0.90, 0.13, 0.9, 1),
+    (0.82, 0.07, -0.2, 3),
+    (0.05, 0.30, 0.3, 3),
+    (0.95, 0.28, -0.7, 0),
+    (0.18, 0.22, 1.1, 1),
+    (0.78, 0.21, 0.4, 2),
+    (0.04, 0.48, -0.5, 1),
+    (0.96, 0.46, 0.2, 2),
+  ];
+
+  static const _colors = [Color(0xFFFF8A00), Color(0xFFE10000), _sun, _green];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final (fx, fy, angle, c) in _bits) {
+      final paint = Paint()..color = _colors[c].withValues(alpha: 0.75);
+      canvas.save();
+      canvas.translate(fx * size.width, fy * size.height);
+      canvas.rotate(angle);
+      if (c.isEven) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(-5, -2, 10, 4),
+            const Radius.circular(2),
+          ),
+          paint,
+        );
+      } else {
+        canvas.drawCircle(Offset.zero, 3, paint);
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

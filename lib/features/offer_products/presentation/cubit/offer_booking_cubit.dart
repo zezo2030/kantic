@@ -60,13 +60,17 @@ class OfferBookingCubit extends Cubit<OfferBookingFlowState> {
 
   Future<void> fetchQuote({
     required String offerProductId,
+    int quantity = 1,
     List<Map<String, dynamic>>? addOns,
+    String? couponCode,
   }) async {
     emit(OfferBookingFlowLoading());
     try {
       final q = await quoteUseCase(
         offerProductId: offerProductId,
+        quantity: quantity,
         addOns: addOns,
+        couponCode: couponCode,
       );
       emit(OfferBookingFlowQuoteReady(q));
     } catch (e) {
@@ -80,17 +84,21 @@ class OfferBookingCubit extends Cubit<OfferBookingFlowState> {
 
   Future<void> submitBooking({
     required String offerProductId,
+    int quantity = 1,
     List<Map<String, dynamic>>? addOns,
     String? contactPhone,
     required bool acceptedTerms,
+    String? couponCode,
   }) async {
     emit(OfferBookingFlowLoading());
     try {
       final r = await createUseCase(
         offerProductId: offerProductId,
+        quantity: quantity,
         addOns: addOns,
         contactPhone: contactPhone,
         acceptedTerms: acceptedTerms,
+        couponCode: couponCode,
       );
       emit(OfferBookingFlowCreated(r));
     } catch (e) {

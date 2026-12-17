@@ -13,6 +13,7 @@ class CreateTripRequestInput {
   final String? paymentMethod;
   /// `full` or `deposit` (required by API).
   final String paymentOption;
+  final String? couponCode;
 
   const CreateTripRequestInput({
     this.branchId,
@@ -25,5 +26,6 @@ class CreateTripRequestInput {
     this.addOns,
     this.paymentMethod,
     this.paymentOption = 'full',
+    this.couponCode,
   });
 }

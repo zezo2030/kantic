@@ -1,156 +1,56 @@
+import 'dart:async';
+
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:get_it/get_it.dart';
-import '../presentation/cubit/notifications_cubit.dart';
+import 'package:flutter/foundation.dart';
 
+import '../../../core/services/firebase_service.dart';
+import '../../../main.dart';
+import 'notification_router.dart';
+
+/// Routes push notification taps and keeps the in-app list fresh.
+///
+/// Showing the foreground notification belongs to [FirebaseService] alone:
+/// this class used to show a second copy of every push on another channel
+/// and to re-initialize the shared local-notifications plugin, which replaced
+/// FirebaseService's tap handler.
 class FirebaseMessagingService {
-  final FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
-  final FlutterLocalNotificationsPlugin _localNotifications =
-      FlutterLocalNotificationsPlugin();
-
   FirebaseMessagingService();
 
-  /// Initialize Firebase Messaging
+  /// Set by the app once its NotificationsCubit exists (see main.dart).
+  static VoidCallback? onForegroundMessage;
+
   Future<void> initialize() async {
-    // Request permission for iOS asynchronously
-    _requestPermission();
+    final messaging = FirebaseMessaging.instance;
 
-    // Initialize local notifications
-    await _initializeLocalNotifications();
+    FirebaseMessaging.onMessage.listen((_) => onForegroundMessage?.call());
 
-    // Get FCM token asynchronously
-    _firebaseMessaging.getToken();
+    // Tapped while the app was in the background.
+    FirebaseMessaging.onMessageOpenedApp.listen(
+      (message) => _openWhenReady(message.data),
+    );
 
-    // Handle foreground messages
-    FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
+    // Tapped a local notification FirebaseService showed in the foreground.
+    FirebaseService.onNotificationTap = _openWhenReady;
 
-    // Handle background messages
-    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-
-    // Handle notification tap when app is in background
-    FirebaseMessaging.onMessageOpenedApp.listen(_handleNotificationTap);
-
-    // Check if app was opened from a notification
-    final initialMessage = await _firebaseMessaging.getInitialMessage();
+    // Launched from a terminated state by a tap. This runs before runApp, so
+    // wait for the navigator instead of dropping the tap.
+    final initialMessage = await messaging.getInitialMessage();
     if (initialMessage != null) {
-      _handleNotificationTap(initialMessage);
+      _openWhenReady(initialMessage.data);
     }
   }
 
-  /// Request notification permission
-  Future<void> _requestPermission() async {
-    await _firebaseMessaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-      provisional: false,
-    );
-
-  }
-
-  /// Initialize local notifications
-  Future<void> _initializeLocalNotifications() async {
-    const androidSettings = AndroidInitializationSettings(
-      '@mipmap/ic_launcher',
-    );
-    const iosSettings = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
-    );
-
-    const settings = InitializationSettings(
-      android: androidSettings,
-      iOS: iosSettings,
-    );
-
-    await _localNotifications.initialize(
-      settings,
-      onDidReceiveNotificationResponse: _onNotificationTapped,
-    );
-  }
-
-  /// Handle foreground messages
-  Future<void> _handleForegroundMessage(RemoteMessage message) async {
-
-    // Refresh notifications list from backend to get the latest DB entry
-    try {
-      await GetIt.instance<NotificationsCubit>().refresh();
-    } catch (e) {
+  void _openWhenReady(Map<String, dynamic> data, [int attempt = 0]) {
+    final navigator = navigatorKey.currentState;
+    if (navigator == null) {
+      if (attempt < 30) {
+        Timer(
+          const Duration(milliseconds: 300),
+          () => _openWhenReady(data, attempt + 1),
+        );
+      }
+      return;
     }
-
-    // Show local notification
-    await _showLocalNotification(message);
+    openNotificationTarget(navigator, data['type']?.toString(), data);
   }
-
-  /// Show local notification
-  Future<void> _showLocalNotification(RemoteMessage message) async {
-    const androidDetails = AndroidNotificationDetails(
-      'default_channel',
-      'Default Channel',
-      channelDescription: 'Default notification channel',
-      importance: Importance.high,
-      priority: Priority.high,
-      showWhen: true,
-    );
-
-    const iosDetails = DarwinNotificationDetails(
-      presentAlert: true,
-      presentBadge: true,
-      presentSound: true,
-    );
-
-    const details = NotificationDetails(
-      android: androidDetails,
-      iOS: iosDetails,
-    );
-
-    await _localNotifications.show(
-      message.hashCode,
-      message.notification?.title,
-      message.notification?.body,
-      details,
-      payload: message.data.toString(),
-    );
-  }
-
-  /// Handle notification tap
-  void _handleNotificationTap(RemoteMessage message) {
-    // TODO: Navigate to appropriate screen based on notification type
-
-    // You can use a navigation service here to navigate to specific screens
-    // Example:
-    // if (type == 'booking') {
-    //   NavigationService.navigateTo('/booking-details', arguments: id);
-    // } else if (type == 'trip') {
-    //   NavigationService.navigateTo('/trip-details', arguments: id);
-    // }
-  }
-
-  /// Handle local notification tap
-  void _onNotificationTapped(NotificationResponse response) {
-    // Handle navigation based on payload
-  }
-
-  /// Get FCM token
-  Future<String?> getToken() async {
-    return await _firebaseMessaging.getToken();
-  }
-
-  /// Subscribe to topic
-  Future<void> subscribeToTopic(String topic) async {
-    await _firebaseMessaging.subscribeToTopic(topic);
-  }
-
-  /// Unsubscribe from topic
-  Future<void> unsubscribeFromTopic(String topic) async {
-    await _firebaseMessaging.unsubscribeFromTopic(topic);
-  }
-}
-
-/// Background message handler (must be top-level function)
-@pragma('vm:entry-point')
-Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-
-  // Nothing to do for background storage anymore, the backend saves the notification directly.
 }

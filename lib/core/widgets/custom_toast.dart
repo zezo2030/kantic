@@ -8,10 +8,10 @@ class CustomToast {
     Duration duration = const Duration(seconds: 4),
   }) {
     final scaffoldMessenger = ScaffoldMessenger.of(context);
-    
+
     // Clear any existing snackbars
     scaffoldMessenger.clearSnackBars();
-    
+
     scaffoldMessenger.showSnackBar(
       SnackBar(
         content: Container(
@@ -47,10 +47,7 @@ class CustomToast {
                     const SizedBox(height: 4),
                     Text(
                       message,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                      ),
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
                     ),
                   ],
                 ),
@@ -61,9 +58,7 @@ class CustomToast {
         backgroundColor: Colors.red.shade600,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.all(16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         duration: duration,
         elevation: 6,
       ),
@@ -76,10 +71,10 @@ class CustomToast {
     Duration duration = const Duration(seconds: 3),
   }) {
     final scaffoldMessenger = ScaffoldMessenger.of(context);
-    
+
     // Clear any existing snackbars
     scaffoldMessenger.clearSnackBars();
-    
+
     scaffoldMessenger.showSnackBar(
       SnackBar(
         content: Container(
@@ -115,10 +110,7 @@ class CustomToast {
                     const SizedBox(height: 4),
                     Text(
                       message,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                      ),
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
                     ),
                   ],
                 ),
@@ -129,9 +121,7 @@ class CustomToast {
         backgroundColor: Colors.green.shade600,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.all(16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         duration: duration,
         elevation: 6,
       ),
@@ -144,10 +134,10 @@ class CustomToast {
     Duration duration = const Duration(seconds: 3),
   }) {
     final scaffoldMessenger = ScaffoldMessenger.of(context);
-    
+
     // Clear any existing snackbars
     scaffoldMessenger.clearSnackBars();
-    
+
     scaffoldMessenger.showSnackBar(
       SnackBar(
         content: Container(
@@ -170,10 +160,7 @@ class CustomToast {
               Expanded(
                 child: Text(
                   message,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                  ),
+                  style: const TextStyle(color: Colors.white, fontSize: 13),
                 ),
               ),
             ],
@@ -182,9 +169,7 @@ class CustomToast {
         backgroundColor: Colors.blue.shade600,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.all(16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         duration: duration,
         elevation: 6,
       ),
@@ -200,8 +185,8 @@ class CustomToast {
     // Check if message contains specific OTP error keywords
     String displayMessage = message;
     String? iconMessage;
-    
-    if (message.toLowerCase().contains('invalid') || 
+
+    if (message.toLowerCase().contains('invalid') ||
         message.toLowerCase().contains('expired') ||
         message.toLowerCase().contains('otp')) {
       if (message.toLowerCase().contains('expired')) {
@@ -212,12 +197,12 @@ class CustomToast {
         iconMessage = 'otp_invalid_title'.tr();
       }
     }
-    
+
     final scaffoldMessenger = ScaffoldMessenger.of(context);
-    
+
     // Clear any existing snackbars
     scaffoldMessenger.clearSnackBars();
-    
+
     scaffoldMessenger.showSnackBar(
       SnackBar(
         content: Container(
@@ -254,10 +239,7 @@ class CustomToast {
                     if (iconMessage != null) const SizedBox(height: 4),
                     Text(
                       displayMessage,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                      ),
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
                     ),
                   ],
                 ),
@@ -268,9 +250,7 @@ class CustomToast {
         backgroundColor: Colors.orange.shade600,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.all(16),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         duration: duration,
         elevation: 6,
         action: onResend != null
@@ -287,4 +267,3 @@ class CustomToast {
     );
   }
 }
-

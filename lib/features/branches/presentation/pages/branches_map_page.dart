@@ -1,18 +1,28 @@
 import 'package:flutter/material.dart';
-import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:iconsax/iconsax.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 import '../../../home/domain/entities/branch_entity.dart';
 import '../../../../core/constants/maps_constants.dart';
 import '../../../../core/utils/url_utils.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/services/location_service_prompt.dart';
+import '../../../../core/widgets/playful_backdrop.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+const _ember = [Color(0xFFFF8A00), Color(0xFFE10000)];
+const _cream = kPlayfulCream;
+const _peach = Color(0xFFFFE3C7);
+const _ink = Color(0xFF2B1A0E);
+const _brown = Color(0xFF8A6A4A);
+const _sun = Color(0xFFFFC23D);
+const _green = Color(0xFF2E9E5B);
 
 class BranchesMapPage extends StatefulWidget {
   final List<BranchEntity> branches;
@@ -434,97 +444,46 @@ class _BranchesMapPageState extends State<BranchesMapPage>
     Navigator.pop(context);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (_isLoading) {
-      return Scaffold(
-        backgroundColor: AppColors.backgroundColor,
-        appBar: AppBar(title: Text('branches_map'.tr())),
-        body: Center(
+  /// Same as tapping that branch's marker, for the pins strip under the map.
+  void _selectFromStrip(BranchEntity branch) {
+    HapticFeedback.selectionClick();
+    setState(() => _selectedBranch = branch);
+    _animateToBranch(branch);
+    _cardController.forward(from: 0);
+  }
+
+  Widget _shell({required Widget child, Widget? trailing}) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: _cream,
+        body: SafeArea(
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              SizedBox(
-                width: 44,
-                height: 44,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  color: AppColors.primaryRed,
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'loading_map'.tr(),
-                style: TextStyle(
-                  fontSize: 15,
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
+              _TopBar(onBack: _navigateToHome, trailing: trailing),
+              Expanded(child: child),
             ],
           ),
         ),
-      );
-    }
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading) return _shell(child: const _MapLoading());
 
     if (_errorMessage != null) {
-      return Scaffold(
-        backgroundColor: AppColors.backgroundColor,
-        appBar: AppBar(title: Text('branches_map'.tr())),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 40),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryRed.withValues(alpha: 0.08),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Iconsax.map_1,
-                    size: 48,
-                    color: AppColors.primaryRed.withValues(alpha: 0.6),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  _errorMessage!,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 28),
-                SizedBox(
-                  width: 180,
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      setState(() {
-                        _isLoading = true;
-                        _errorMessage = null;
-                      });
-                      _initializeMap();
-                    },
-                    icon: const Icon(Iconsax.refresh, size: 18),
-                    label: Text('retry'.tr()),
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      backgroundColor: AppColors.primaryRed,
-                      foregroundColor: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+      return _shell(
+        child: _MapError(
+          message: _errorMessage!,
+          onRetry: () {
+            setState(() {
+              _isLoading = true;
+              _errorMessage = null;
+            });
+            _initializeMap();
+          },
         ),
       );
     }
@@ -540,117 +499,536 @@ class _BranchesMapPageState extends State<BranchesMapPage>
         branchesWithLocation.map((b) => b.longitude!).reduce((a, b) => a + b) /
         branchesWithLocation.length;
 
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      backgroundColor: AppColors.backgroundColor,
-      appBar: AppBar(
-        title: Text('branches_map'.tr()),
-        elevation: 0,
-        backgroundColor: AppColors.primaryRed.withValues(alpha: 0.95),
-        foregroundColor: Colors.white,
-        leading: IconButton(
-          icon: Icon(
-            context.locale.languageCode == 'ar'
-                ? Iconsax.arrow_right_3
-                : Iconsax.arrow_left_2,
-          ),
-          onPressed: _navigateToHome,
-        ),
-        actions: [
-          if (_userPosition != null || _isLoadingLocation)
-            IconButton(
-              icon: _isLoadingLocation
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.my_location),
-              onPressed: _centerOnUserLocation,
-              tooltip: 'my_location'.tr(),
-            ),
-        ],
-      ),
-      body: Stack(
-        children: [
-          GoogleMap(
-            initialCameraPosition: CameraPosition(
-              target: LatLng(defaultLat, defaultLng),
-              zoom: branchesWithLocation.length == 1
-                  ? MapsConstants.singleBranchZoom
-                  : MapsConstants.defaultZoom,
-            ),
-            markers: _markers,
-            myLocationEnabled: _locationPermissionGranted,
-            myLocationButtonEnabled: false,
-            mapType: MapType.normal,
-            padding: EdgeInsets.only(bottom: _selectedBranch != null ? 220 : 0),
-            onTap: (_) {
-              if (_selectedBranch != null) {
-                _cardController.reverse().then((_) {
-                  setState(() => _selectedBranch = null);
-                });
-              }
-            },
-            onMapCreated: (GoogleMapController controller) {
-              _mapController = controller;
-              Future.delayed(const Duration(milliseconds: 500), () async {
-                if (!mounted) return;
-                final focus = _branchMatchingFocus(branchesWithLocation);
-                if (focus != null) {
-                  setState(() => _selectedBranch = focus);
-                  _animateToBranch(focus);
-                  _cardController.forward();
-                  try {
-                    await controller.showMarkerInfoWindow(MarkerId(focus.id));
-                  } catch (_) {}
-                  return;
-                }
-                _setInitialCameraPosition(branchesWithLocation);
-              });
-            },
-          ),
-          if (_selectedBranch != null)
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 24,
-              child: SafeArea(
-                top: false,
-                child: FadeTransition(
-                  opacity: _cardFadeAnimation,
-                  child: SlideTransition(
-                    position: _cardSlideAnimation,
-                    child: BranchMapCard(
-                      branch: _selectedBranch!,
-                      onClose: () {
-                        _cardController.reverse().then((_) {
-                          setState(() => _selectedBranch = null);
-                        });
-                      },
-                      onDetails: () {
-                        Navigator.pushNamed(
-                          context,
-                          '/branch-details',
-                          arguments: {'branchId': _selectedBranch!.id},
+    return _shell(
+      trailing: _userPosition != null || _isLoadingLocation
+          ? _LocateButton(
+              loading: _isLoadingLocation,
+              onTap: _centerOnUserLocation,
+            )
+          : null,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        child: _ParchmentFrame(
+          child: Stack(
+            children: [
+              GoogleMap(
+                initialCameraPosition: CameraPosition(
+                  target: LatLng(defaultLat, defaultLng),
+                  zoom: branchesWithLocation.length == 1
+                      ? MapsConstants.singleBranchZoom
+                      : MapsConstants.defaultZoom,
+                ),
+                markers: _markers,
+                myLocationEnabled: _locationPermissionGranted,
+                myLocationButtonEnabled: false,
+                mapType: MapType.normal,
+                // Keep Google's zoom buttons clear of the card or the pins
+                // strip, whichever sits at the bottom.
+                padding: EdgeInsets.only(
+                  bottom: _selectedBranch != null
+                      ? 220
+                      : (branchesWithLocation.length > 1 ? 90 : 0),
+                ),
+                onTap: (_) {
+                  if (_selectedBranch != null) {
+                    _cardController.reverse().then((_) {
+                      setState(() => _selectedBranch = null);
+                    });
+                  }
+                },
+                onMapCreated: (GoogleMapController controller) {
+                  _mapController = controller;
+                  Future.delayed(const Duration(milliseconds: 500), () async {
+                    if (!mounted) return;
+                    final focus = _branchMatchingFocus(branchesWithLocation);
+                    if (focus != null) {
+                      setState(() => _selectedBranch = focus);
+                      _animateToBranch(focus);
+                      _cardController.forward();
+                      try {
+                        await controller.showMarkerInfoWindow(
+                          MarkerId(focus.id),
                         );
-                      },
-                      onDirections: () =>
-                          _openBranchDirections(_selectedBranch!),
+                      } catch (_) {}
+                      return;
+                    }
+                    _setInitialCameraPosition(branchesWithLocation);
+                  });
+                },
+              ),
+              PositionedDirectional(
+                top: 12,
+                start: 12,
+                child: _CountFlag(count: branchesWithLocation.length),
+              ),
+              const PositionedDirectional(top: 10, end: 10, child: _Compass()),
+              if (_selectedBranch != null)
+                PositionedDirectional(
+                  start: 10,
+                  end: 10,
+                  bottom: 10,
+                  child: FadeTransition(
+                    opacity: _cardFadeAnimation,
+                    child: SlideTransition(
+                      position: _cardSlideAnimation,
+                      child: BranchMapCard(
+                        branch: _selectedBranch!,
+                        onClose: () {
+                          _cardController.reverse().then((_) {
+                            setState(() => _selectedBranch = null);
+                          });
+                        },
+                        onDetails: () {
+                          Navigator.pushNamed(
+                            context,
+                            '/branch-details',
+                            arguments: {'branchId': _selectedBranch!.id},
+                          );
+                        },
+                        onDirections: () =>
+                            _openBranchDirections(_selectedBranch!),
+                      ),
                     ),
                   ),
+                )
+              else if (branchesWithLocation.length > 1)
+                PositionedDirectional(
+                  start: 0,
+                  end: 0,
+                  bottom: 12,
+                  child: _PinsStrip(
+                    branches: branchesWithLocation,
+                    onPick: _selectFromStrip,
+                  ),
                 ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.onBack, this.trailing});
+
+  final VoidCallback onBack;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: onBack,
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: _peach, width: 1.5),
+              ),
+              child: const Icon(
+                Icons.arrow_back_rounded,
+                color: _ink,
+                size: 20,
               ),
             ),
+          ),
+          Expanded(
+            child: Text(
+              '🗺️  ${'branches_map'.tr()}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'MontserratArabic',
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+                color: _ink,
+              ),
+            ),
+          ),
+          trailing ?? const SizedBox(width: 44),
         ],
       ),
     );
   }
 }
 
+class _LocateButton extends StatelessWidget {
+  const _LocateButton({required this.loading, required this.onTap});
+
+  final bool loading;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'my_location'.tr(),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: _peach, width: 1.5),
+          ),
+          child: loading
+              ? Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: _ember.last,
+                  ),
+                )
+              : Icon(Icons.my_location_rounded, color: _ember.last, size: 20),
+        ),
+      ),
+    );
+  }
+}
+
+/// The map sits on a sheet of old paper: a peach margin with a dashed
+/// inner edge, like a treasure map pinned to the page.
+class _ParchmentFrame extends StatelessWidget {
+  const _ParchmentFrame({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(7),
+      decoration: BoxDecoration(
+        color: _peach,
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [
+          BoxShadow(
+            color: _ember.first.withValues(alpha: 0.16),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: CustomPaint(
+        foregroundPainter: const _DashedEdgePainter(),
+        child: ClipRRect(borderRadius: BorderRadius.circular(24), child: child),
+      ),
+    ).animate().fadeIn(duration: 350.ms).scaleXY(begin: 0.97, end: 1);
+  }
+}
+
+class _DashedEdgePainter extends CustomPainter {
+  const _DashedEdgePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(24),
+    );
+    final paint = Paint()
+      ..color = _brown.withValues(alpha: 0.45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    for (final metric in (Path()..addRRect(rrect)).computeMetrics()) {
+      for (double d = 0; d < metric.length; d += 12) {
+        canvas.drawPath(metric.extractPath(d, d + 6), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedEdgePainter oldDelegate) => false;
+}
+
+/// A little flag stuck in the map corner with how many branches are on it.
+class _CountFlag extends StatelessWidget {
+  const _CountFlag({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 12, 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _peach, width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('🚩', style: TextStyle(fontSize: 14)),
+          const SizedBox(width: 6),
+          Text(
+            '${'branches_count'.tr()}: $count',
+            style: const TextStyle(
+              fontFamily: 'MontserratArabic',
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: _ink,
+            ),
+          ),
+        ],
+      ),
+    ).animate().fadeIn(delay: 250.ms).slideX(begin: -0.2, end: 0);
+  }
+}
+
+class _Compass extends StatelessWidget {
+  const _Compass();
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: 42,
+        height: 42,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: _peach, width: 1.5),
+        ),
+        child: const Text('🧭', style: TextStyle(fontSize: 20))
+            .animate(onPlay: (c) => c.repeat(reverse: true))
+            .rotate(begin: -0.04, end: 0.04, duration: 1600.ms),
+      ),
+    );
+  }
+}
+
+/// Numbered pins along the bottom of the map; tapping one opens its sign.
+class _PinsStrip extends StatelessWidget {
+  const _PinsStrip({required this.branches, required this.onPick});
+
+  final List<BranchEntity> branches;
+  final ValueChanged<BranchEntity> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = context.locale.languageCode == 'ar';
+    return SizedBox(
+      height: 46,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        itemCount: branches.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final b = branches[i];
+          return GestureDetector(
+                onTap: () => onPick(b),
+                child: Container(
+                  padding: const EdgeInsetsDirectional.fromSTEB(5, 5, 14, 5),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(23),
+                    border: Border.all(color: _peach, width: 1.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.1),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(colors: _ember),
+                        ),
+                        child: Text(
+                          '${i + 1}',
+                          style: const TextStyle(
+                            fontFamily: 'MontserratArabic',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        ar ? b.nameAr : b.nameEn,
+                        style: const TextStyle(
+                          fontFamily: 'MontserratArabic',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: _ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+              .animate(delay: (60 * i).ms)
+              .fadeIn(duration: 250.ms)
+              .slideY(begin: 0.4, end: 0, curve: Curves.easeOutBack);
+        },
+      ),
+    );
+  }
+}
+
+class _MapLoading extends StatelessWidget {
+  const _MapLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('🧭', style: TextStyle(fontSize: 60))
+              .animate(onPlay: (c) => c.repeat(reverse: true))
+              .rotate(begin: -0.08, end: 0.08, duration: 700.ms),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: List.generate(
+              5,
+              (i) =>
+                  Container(
+                        width: 8,
+                        height: 8,
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: _ember[i.isEven ? 0 : 1],
+                        ),
+                      )
+                      .animate(
+                        delay: (120 * i).ms,
+                        onPlay: (c) => c.repeat(reverse: true),
+                      )
+                      .fade(begin: 0.2, end: 1, duration: 500.ms),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'loading_map'.tr(),
+            style: const TextStyle(
+              fontFamily: 'MontserratArabic',
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: _brown,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MapError extends StatelessWidget {
+  const _MapError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 110,
+                height: 110,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _peach, width: 2),
+                ),
+                child: const Text('🗺️', style: TextStyle(fontSize: 54)),
+              ),
+              PositionedDirectional(
+                top: -4,
+                end: -4,
+                child: const Text('❓', style: TextStyle(fontSize: 30))
+                    .animate(onPlay: (c) => c.repeat(reverse: true))
+                    .moveY(begin: -3, end: 3, duration: 900.ms),
+              ),
+            ],
+          ).animate().scaleXY(begin: 0.6, end: 1, curve: Curves.easeOutBack),
+          const SizedBox(height: 22),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'MontserratArabic',
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: _ink,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 22),
+          GestureDetector(
+            onTap: onRetry,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 12),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: _ember),
+                borderRadius: BorderRadius.circular(30),
+                boxShadow: [
+                  BoxShadow(
+                    color: _ember.last.withValues(alpha: 0.3),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Iconsax.refresh, size: 18, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Text(
+                    'retry'.tr(),
+                    style: const TextStyle(
+                      fontFamily: 'MontserratArabic',
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The selected branch as a signpost: a pin photo with its name, then two
+/// arrow-shaped planks pointing to details and to directions.
 class BranchMapCard extends StatelessWidget {
   final BranchEntity branch;
   final VoidCallback onClose;
@@ -678,310 +1056,334 @@ class BranchMapCard extends StatelessWidget {
     final displayName = context.locale.languageCode == 'ar'
         ? branch.nameAr
         : branch.nameEn;
+    final rated = branch.rating != null && branch.rating! > 0;
 
-    return Material(
-      elevation: 12,
-      shadowColor: Colors.black.withValues(alpha: 0.15),
-      borderRadius: BorderRadius.circular(24),
-      clipBehavior: Clip.antiAlias,
-      child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(24),
-            topRight: Radius.circular(24),
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: _peach, width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: _ember.last.withValues(alpha: 0.18),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                SizedBox(
-                  height: 140,
-                  width: double.infinity,
-                  child: imageUrl.isNotEmpty
-                      ? Image.network(
-                          imageUrl,
-                          fit: BoxFit.cover,
-                          loadingBuilder: (context, child, loadingProgress) {
-                            if (loadingProgress == null) return child;
-                            return Container(
-                              decoration: BoxDecoration(
-                                gradient: AppColors.heroGradient,
-                              ),
-                              child: Center(
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white.withValues(alpha: 0.8),
-                                ),
-                              ),
-                            );
-                          },
-                          errorBuilder: (_, __, ___) => Container(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  AppColors.primaryRed.withValues(alpha: 0.3),
-                                  AppColors.primaryOrange.withValues(
-                                    alpha: 0.2,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            child: Icon(
-                              Iconsax.gallery,
-                              color: Colors.white.withValues(alpha: 0.6),
-                              size: 40,
-                            ),
-                          ),
-                        )
-                      : Container(
-                          decoration: BoxDecoration(
-                            gradient: AppColors.heroGradient,
-                          ),
-                          child: Icon(
-                            Iconsax.gallery,
-                            color: Colors.white.withValues(alpha: 0.6),
-                            size: 40,
-                          ),
-                        ),
-                ),
-                Container(
-                  height: 140,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.0),
-                        Colors.black.withValues(alpha: 0.4),
-                      ],
-                      stops: const [0.5, 1.0],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 8,
-                  right: context.locale.languageCode == 'ar' ? null : 8,
-                  left: context.locale.languageCode == 'ar' ? 8 : null,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.3),
-                      shape: BoxShape.circle,
-                    ),
-                    child: IconButton(
-                      onPressed: onClose,
-                      icon: const Icon(Iconsax.close_circle, size: 22),
-                      color: Colors.white,
-                      constraints: const BoxConstraints(
-                        minWidth: 36,
-                        minHeight: 36,
-                      ),
-                      padding: EdgeInsets.zero,
-                    ),
-                  ),
-                ),
-                if (branch.rating != null && branch.rating! > 0)
-                  Positioned(
-                    top: 8,
-                    left: context.locale.languageCode == 'ar' ? null : 8,
-                    right: context.locale.languageCode == 'ar' ? 8 : null,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.luxuryGold,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Iconsax.star1,
-                            size: 13,
-                            color: Colors.white,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            branch.rating!.toStringAsFixed(1),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                          if ((branch.reviewsCount ?? 0) > 0) ...[
-                            const SizedBox(width: 3),
-                            Text(
-                              '(${branch.reviewsCount})',
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: Colors.white.withValues(alpha: 0.85),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ],
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _PinPhoto(url: imageUrl),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'MontserratArabic',
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                        color: _ink,
                       ),
                     ),
-                  ),
-                Positioned(
-                  bottom: 12,
-                  left: 16,
-                  right: 52,
-                  child: Text(
-                    displayName,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      shadows: [Shadow(color: Colors.black54, blurRadius: 4)],
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (branch.location.isNotEmpty) ...[
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(5),
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryRed.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Icon(
-                            Iconsax.location5,
-                            size: 14,
-                            color: AppColors.primaryRed,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            branch.location,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: AppColors.textSecondary,
-                              height: 1.3,
-                              fontWeight: FontWeight.w500,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        if (isOpen) ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(
-                                0xFF10B981,
-                              ).withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 6,
-                                  height: 6,
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFF10B981),
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'open'.tr(),
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF10B981),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: onDetails,
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            backgroundColor: AppColors.primaryRed,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                          ),
-                          icon: const Icon(Iconsax.document_text, size: 18),
-                          label: Text(
-                            'view_details'.tr(),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: onDirections,
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 13),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            side: BorderSide(
-                              color: AppColors.primaryRed.withValues(
-                                alpha: 0.4,
-                              ),
-                            ),
-                            foregroundColor: AppColors.primaryRed,
-                          ),
-                          icon: const Icon(Iconsax.map_1, size: 18),
-                          label: Text(
-                            'view_on_map'.tr(),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
-                          ),
+                    if (branch.location.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        '📍 ${branch.location}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'MontserratArabic',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: _brown,
                         ),
                       ),
                     ],
-                  ),
-                ],
+                    if (isOpen || rated) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (isOpen)
+                            _Chip(
+                              color: _green,
+                              leading: Container(
+                                width: 7,
+                                height: 7,
+                                decoration: const BoxDecoration(
+                                  color: _green,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              label: 'open'.tr(),
+                            ),
+                          if (rated)
+                            _Chip(
+                              color: const Color(0xFFB7791F),
+                              fill: _sun.withValues(alpha: 0.22),
+                              leading: const Text(
+                                '⭐',
+                                style: TextStyle(fontSize: 11),
+                              ),
+                              label:
+                                  '${branch.rating!.toStringAsFixed(1)}'
+                                  '${(branch.reviewsCount ?? 0) > 0 ? ' (${branch.reviewsCount})' : ''}',
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: onClose,
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: _cream,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: _peach, width: 1.5),
+                  ),
+                  child: const Icon(Icons.close_rounded, size: 18, color: _ink),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _SignPlank(
+                  label: 'view_details'.tr(),
+                  icon: Iconsax.document_text,
+                  primary: true,
+                  pointsToEnd: true,
+                  onTap: onDetails,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _SignPlank(
+                  label: 'view_on_map'.tr(),
+                  icon: Iconsax.map_1,
+                  primary: false,
+                  pointsToEnd: false,
+                  onTap: onDirections,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PinPhoto extends StatelessWidget {
+  const _PinPhoto({required this.url});
+
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    const fallback = ColoredBox(
+      color: _peach,
+      child: Center(child: Text('🏰', style: TextStyle(fontSize: 28))),
+    );
+    return Container(
+      width: 66,
+      height: 66,
+      padding: const EdgeInsets.all(3),
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: _ember,
+        ),
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(2),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+        ),
+        child: ClipOval(
+          child: url.isNotEmpty
+              ? Image.network(
+                  url,
+                  fit: BoxFit.cover,
+                  loadingBuilder: (context, child, progress) {
+                    if (progress == null) return child;
+                    return ColoredBox(
+                      color: _peach,
+                      child: Center(
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: _ember.last,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                  errorBuilder: (_, _, _) => fallback,
+                )
+              : fallback,
         ),
       ),
     );
   }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip({
+    required this.color,
+    required this.leading,
+    required this.label,
+    this.fill,
+  });
+
+  final Color color;
+  final Color? fill;
+  final Widget leading;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: fill ?? color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          leading,
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'MontserratArabic',
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// An arrow-shaped plank like the boards on a signpost. [pointsToEnd] turns
+/// the tip towards the reading end, so it flips with the layout direction.
+class _SignPlank extends StatelessWidget {
+  const _SignPlank({
+    required this.label,
+    required this.icon,
+    required this.primary,
+    required this.pointsToEnd,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool primary;
+  final bool pointsToEnd;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final fg = primary ? Colors.white : _ink;
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.lightImpact();
+        onTap();
+      },
+      child: ClipPath(
+        clipper: _PlankClipper(pointRight: pointsToEnd != rtl),
+        child: Container(
+          height: 48,
+          padding: EdgeInsetsDirectional.only(
+            start: pointsToEnd ? 10 : 20,
+            end: pointsToEnd ? 20 : 10,
+          ),
+          decoration: BoxDecoration(
+            gradient: primary ? const LinearGradient(colors: _ember) : null,
+            color: primary ? null : _peach,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 17, color: fg),
+              const SizedBox(width: 6),
+              // Shrink rather than cut the label on narrow planks.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontFamily: 'MontserratArabic',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: fg,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlankClipper extends CustomClipper<Path> {
+  const _PlankClipper({required this.pointRight});
+
+  final bool pointRight;
+
+  @override
+  Path getClip(Size size) {
+    const tip = 16.0;
+    const r = 10.0;
+    final w = size.width;
+    final h = size.height;
+    double x(double v) => pointRight ? v : w - v;
+    return Path()
+      ..moveTo(x(r), 0)
+      ..lineTo(x(w - tip), 0)
+      ..lineTo(x(w), h / 2)
+      ..lineTo(x(w - tip), h)
+      ..lineTo(x(r), h)
+      ..quadraticBezierTo(x(0), h, x(0), h - r)
+      ..lineTo(x(0), r)
+      ..quadraticBezierTo(x(0), 0, x(r), 0)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_PlankClipper oldClipper) =>
+      oldClipper.pointRight != pointRight;
 }

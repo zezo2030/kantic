@@ -25,10 +25,7 @@ class WalletRechargeLoading extends WalletState {
   final WalletEntity? wallet;
   final List<WalletTransactionEntity> transactions;
 
-  WalletRechargeLoading({
-    this.wallet,
-    this.transactions = const [],
-  });
+  WalletRechargeLoading({this.wallet, this.transactions = const []});
 }
 
 class WalletRechargeSuccess extends WalletState {

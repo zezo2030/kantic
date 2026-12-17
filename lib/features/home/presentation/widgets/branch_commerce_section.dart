@@ -4,6 +4,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:iconsax/iconsax.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/url_utils.dart';
+import '../../../../core/widgets/welcome_offer.dart';
+import 'price_tag_widget.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../auth/di/auth_injection.dart';
 import '../../../subscriptions/data/models/subscription_plan_model.dart';
@@ -26,9 +28,7 @@ class BranchCommerceSection extends StatelessWidget {
         BlocProvider(
           create: (_) => sl<SubscriptionPlansCubit>()..load(branchId),
         ),
-        BlocProvider(
-          create: (_) => sl<OfferProductsCubit>()..load(branchId),
-        ),
+        BlocProvider(create: (_) => sl<OfferProductsCubit>()..load(branchId)),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -37,7 +37,10 @@ class BranchCommerceSection extends StatelessWidget {
           BlocBuilder<SubscriptionPlansCubit, SubscriptionPlansState>(
             builder: (context, state) {
               if (state is SubscriptionPlansLoading) {
-                return _buildSectionShimmer(context, 'branch_subscriptions_section'.tr());
+                return _buildSectionShimmer(
+                  context,
+                  'branch_subscriptions_section'.tr(),
+                );
               }
               if (state is! SubscriptionPlansLoaded || state.plans.isEmpty) {
                 return const SizedBox.shrink();
@@ -53,7 +56,10 @@ class BranchCommerceSection extends StatelessWidget {
           BlocBuilder<OfferProductsCubit, OfferProductsState>(
             builder: (context, state) {
               if (state is OfferProductsLoading) {
-                return _buildSectionShimmer(context, 'branch_offer_products_section'.tr());
+                return _buildSectionShimmer(
+                  context,
+                  'branch_offer_products_section'.tr(),
+                );
               }
               if (state is! OfferProductsLoaded) return const SizedBox.shrink();
               final hasOffers =
@@ -103,7 +109,10 @@ class _SubscriptionPlansSection extends StatelessWidget {
   final List<SubscriptionPlanModel> plans;
   final String branchId;
 
-  const _SubscriptionPlansSection({required this.plans, required this.branchId});
+  const _SubscriptionPlansSection({
+    required this.plans,
+    required this.branchId,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -132,7 +141,8 @@ class _SubscriptionPlansSection extends StatelessWidget {
               physics: const BouncingScrollPhysics(),
               itemCount: plans.length,
               separatorBuilder: (_, __) => const SizedBox(width: 14),
-              itemBuilder: (_, i) => _SubscriptionCard(plan: plans[i], branchId: branchId),
+              itemBuilder: (_, i) =>
+                  _SubscriptionCard(plan: plans[i], branchId: branchId),
             ),
           ),
         ],
@@ -149,101 +159,165 @@ class _SubscriptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isAr = context.locale.languageCode == 'ar';
+    final String pricePrefix = isAr ? 'سعر الاشتراك :' : 'Subscription Price :';
+    final String formattedPrice =
+        '${plan.price.toStringAsFixed(plan.price % 1 == 0 ? 0 : 2)} ${plan.currency.tr()}';
     final resolvedUrl = plan.imageUrl != null && plan.imageUrl!.isNotEmpty
         ? resolveFileUrl(plan.imageUrl!)
         : '';
-        
-    final bool isAr = context.locale.languageCode == 'ar';
-    final String pricePrefix = isAr ? 'سعر الاشتراك :' : 'Subscription Price :';
-    final String formattedPrice = '${plan.price.toStringAsFixed(plan.price % 1 == 0 ? 0 : 2)} ${plan.currency.tr()}';
 
-    return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => SubscriptionPlanDetailsPage(plan: plan),
+    final Widget iconCover = Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.primaryRed.withValues(alpha: 0.12),
+            Colors.white,
+            const Color(0xFFD81B60).withValues(alpha: 0.08),
+          ],
         ),
       ),
-      child: Container(
-        width: 170,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primaryRed.withValues(alpha: 0.18),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
             ),
-          ],
+            child: const Icon(
+              Iconsax.card,
+              size: 40,
+              color: AppColors.primaryRed,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return ApplicableCouponBuilder(
+      branchId: branchId,
+      productType: 'subscription',
+      productId: plan.id,
+      amount: plan.price,
+      builder: (context, coupon) => GestureDetector(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => SubscriptionPlanDetailsPage(plan: plan),
+          ),
         ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            Expanded(
-              child: SizedBox(
-                width: double.infinity,
-                child: resolvedUrl.isNotEmpty
-                    ? CachedNetworkImage(
-                        imageUrl: resolvedUrl,
-                        fit: BoxFit.cover,
-                        placeholder: (_, __) => Container(color: Colors.grey[200]),
-                        errorWidget: (_, __, ___) => Container(color: Colors.grey[200]),
-                      )
-                    : Container(color: Colors.grey[200]),
+        child: Container(
+          width: 170,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                blurRadius: 8,
+                offset: const Offset(0, 4),
               ),
-            ),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.primaryRed,
-                    const Color(0xFFD81B60),
-                  ],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  width: double.infinity,
+                  child: resolvedUrl.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: resolvedUrl,
+                          fit: BoxFit.cover,
+                          placeholder: (_, __) =>
+                              Container(color: Colors.grey[200]),
+                          errorWidget: (_, __, ___) => iconCover,
+                        )
+                      : iconCover,
                 ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    plan.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                    ),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [AppColors.primaryRed, const Color(0xFFD81B60)],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
                   ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.center,
-                      child: Text(
-                        '$pricePrefix $formattedPrice',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.black87,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (coupon != null) ...[
+                      DiscountBadge(coupon: coupon),
+                      const SizedBox(height: 6),
+                    ],
+                    Text(
+                      plan.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        height: 1.15,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.center,
+                        child: coupon?.finalAmount != null
+                            ? PriceTagWidget(
+                                price: coupon!.finalAmount!,
+                                originalPrice: plan.price,
+                                showDiscount: true,
+                                currency: plan.currency.tr(),
+                                backgroundColor: Colors.white,
+                                textColor: AppColors.primaryRed,
+                                padding: EdgeInsets.zero,
+                              )
+                            : Text(
+                                '$pricePrefix $formattedPrice',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.black87,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -293,10 +367,8 @@ class _OfferProductsSection extends StatelessWidget {
               physics: const BouncingScrollPhysics(),
               itemCount: allOffers.length,
               separatorBuilder: (_, __) => const SizedBox(width: 14),
-              itemBuilder: (_, i) => _OfferProductCard(
-                product: allOffers[i],
-                branchId: branchId,
-              ),
+              itemBuilder: (_, i) =>
+                  _OfferProductCard(product: allOffers[i], branchId: branchId),
             ),
           ),
         ],
@@ -318,100 +390,127 @@ class _OfferProductCard extends StatelessWidget {
     final resolvedUrl = product.imageUrl != null && product.imageUrl!.isNotEmpty
         ? resolveFileUrl(product.imageUrl!)
         : '';
-        
+
     final bool isAr = context.locale.languageCode == 'ar';
-    final String pricePrefix = _isTicket 
+    final String pricePrefix = _isTicket
         ? (isAr ? 'سعر التذكرة :' : 'Ticket Price :')
         : (isAr ? 'سعر العرض :' : 'Offer Price :');
-    final String formattedPrice = '${product.price.toStringAsFixed(product.price % 1 == 0 ? 0 : 2)} ${product.currency.tr()}';
+    final String formattedPrice =
+        '${product.price.toStringAsFixed(product.price % 1 == 0 ? 0 : 2)} ${product.currency.tr()}';
 
-    return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => OfferProductDetailsPage(product: product),
+    return ApplicableCouponBuilder(
+      branchId: branchId,
+      productType: 'offer',
+      productId: product.id,
+      amount: product.price,
+      builder: (context, coupon) => GestureDetector(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => OfferProductDetailsPage(product: product),
+          ),
         ),
-      ),
-      child: Container(
-        width: 170,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          children: [
-            Expanded(
-              child: SizedBox(
-                width: double.infinity,
-                child: resolvedUrl.isNotEmpty
-                    ? CachedNetworkImage(
-                        imageUrl: resolvedUrl,
-                        fit: BoxFit.cover,
-                        placeholder: (_, __) => Container(color: Colors.grey[200]),
-                        errorWidget: (_, __, ___) => Container(color: Colors.grey[200]),
-                      )
-                    : Container(color: Colors.grey[200]),
+        child: Container(
+          width: 170,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                blurRadius: 8,
+                offset: const Offset(0, 4),
               ),
-            ),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.primaryRed,
-                    const Color(0xFFD81B60),
-                  ],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  width: double.infinity,
+                  child: resolvedUrl.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: resolvedUrl,
+                          fit: BoxFit.cover,
+                          placeholder: (_, __) =>
+                              Container(color: Colors.grey[200]),
+                          errorWidget: (_, __, ___) =>
+                              Container(color: Colors.grey[200]),
+                        )
+                      : Container(color: Colors.grey[200]),
                 ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    product.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                    ),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [AppColors.primaryRed, const Color(0xFFD81B60)],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
                   ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.center,
-                      child: Text(
-                        '$pricePrefix $formattedPrice',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.black87,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (coupon != null) ...[
+                      DiscountBadge(coupon: coupon),
+                      const SizedBox(height: 6),
+                    ],
+                    Text(
+                      product.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        height: 1.15,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.center,
+                        child: coupon?.finalAmount != null
+                            ? PriceTagWidget(
+                                price: coupon!.finalAmount!,
+                                originalPrice: product.price,
+                                showDiscount: true,
+                                currency: product.currency.tr(),
+                                backgroundColor: Colors.white,
+                                textColor: AppColors.primaryRed,
+                                padding: EdgeInsets.zero,
+                              )
+                            : Text(
+                                '$pricePrefix $formattedPrice',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.black87,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -471,9 +570,10 @@ class _ShimmerCardState extends State<_ShimmerCard>
       vsync: this,
       duration: const Duration(milliseconds: 1200),
     )..repeat(reverse: true);
-    _animation = Tween<double>(begin: 0.3, end: 0.7).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _animation = Tween<double>(
+      begin: 0.3,
+      end: 0.7,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   @override

@@ -49,10 +49,13 @@ class WalletRepositoryImpl implements WalletRepository {
 
       final payment = response['payment'] as Map<String, dynamic>?;
       final result = WalletRechargeResult(
-        paymentId: payment?['id'] as String? ?? response['paymentId'] as String?,
-        redirectUrl: payment?['redirectUrl'] as String? ??
+        paymentId:
+            payment?['id'] as String? ?? response['paymentId'] as String?,
+        redirectUrl:
+            payment?['redirectUrl'] as String? ??
             response['redirectUrl'] as String?,
-        chargeId: payment?['chargeId'] as String? ?? response['chargeId'] as String?,
+        chargeId:
+            payment?['chargeId'] as String? ?? response['chargeId'] as String?,
       );
 
       return Right(result);

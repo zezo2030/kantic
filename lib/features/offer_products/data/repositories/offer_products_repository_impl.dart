@@ -31,22 +31,33 @@ class OfferProductsRepositoryImpl implements OfferProductsRepository {
   @override
   Future<Map<String, dynamic>> getQuote({
     required String offerProductId,
+    int quantity = 1,
     List<Map<String, dynamic>>? addOns,
+    String? couponCode,
   }) =>
-      remote.quote(offerProductId: offerProductId, addOns: addOns);
+      remote.quote(
+        offerProductId: offerProductId,
+        quantity: quantity,
+        addOns: addOns,
+        couponCode: couponCode,
+      );
 
   @override
   Future<Map<String, dynamic>> createBooking({
     required String offerProductId,
+    int quantity = 1,
     List<Map<String, dynamic>>? addOns,
     String? contactPhone,
     required bool acceptedTerms,
+    String? couponCode,
   }) =>
       remote.createBooking(
         offerProductId: offerProductId,
+        quantity: quantity,
         addOns: addOns,
         contactPhone: contactPhone,
         acceptedTerms: acceptedTerms,
+        couponCode: couponCode,
       );
 
   @override

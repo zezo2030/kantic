@@ -35,5 +35,6 @@ int? toInt(dynamic v) {
 
 DateTime? parseDate(dynamic v) {
   if (v == null) return null;
-  return DateTime.tryParse(v.toString());
+  // The API sends UTC ("...Z"); shown as-is that is 3 hours behind in Saudi.
+  return DateTime.tryParse(v.toString())?.toLocal();
 }

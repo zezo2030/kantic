@@ -1,6 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:moyasar/moyasar.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../payments/di/payments_injection.dart' as payments_di;
@@ -30,6 +29,7 @@ class TripRequestMoyasarPaymentPage extends StatelessWidget {
         'tripRequestId': tripRequestId,
         'paymentId': paymentId,
       },
+      samsungPayOrderNumber: paymentId,
     );
 
     return Scaffold(
@@ -40,58 +40,18 @@ class TripRequestMoyasarPaymentPage extends StatelessWidget {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: MoyasarCheckoutView(
+          child: ConfirmedMoyasarCheckout(
             config: paymentConfig,
             applePayTitle: 'apple_pay'.tr(),
-            onPaymentResult: (result) async {
-              if (result is PaymentResponse) {
-                final isPaid = result.status == PaymentStatus.paid ||
-                    result.status == PaymentStatus.authorized;
-                if (isPaid) {
-                  try {
-                    payments_di.initPayments();
-                  } catch (_) {}
-                  final useCase = payments_di.sl<ConfirmPaymentUseCase>();
-                  final confirm = await useCase(
-                    tripRequestId: tripRequestId,
-                    paymentId: paymentId,
-                    chargeId: result.id,
-                  );
-                  if (!context.mounted) return;
-                  if (confirm.success) {
-                    Navigator.of(context).pop(true);
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('payment_failed_title'.tr()),
-                        backgroundColor: AppColors.errorColor,
-                      ),
-                    );
-                  }
-                  return;
-                }
-
-                if (result.status == PaymentStatus.failed && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('payment_failed_title'.tr()),
-                      backgroundColor: AppColors.errorColor,
-                    ),
-                  );
-                }
-                return;
-              }
-
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      extractMoyasarError(result, 'unknown_error'.tr()),
-                    ),
-                    backgroundColor: AppColors.errorColor,
-                  ),
-                );
-              }
+            confirmCharge: (chargeId) {
+              try {
+                payments_di.initPayments();
+              } catch (_) {}
+              return payments_di.sl<ConfirmPaymentUseCase>()(
+                tripRequestId: tripRequestId,
+                paymentId: paymentId,
+                chargeId: chargeId,
+              );
             },
           ),
         ),

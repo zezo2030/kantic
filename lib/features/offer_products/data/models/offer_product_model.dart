@@ -1,4 +1,5 @@
 import '../../../../core/utils/api_json.dart';
+import '../../../../core/utils/addon_scope_filter.dart';
 import '../../domain/entities/offer_product_entity.dart';
 
 class OfferProductModel extends OfferProductEntity {
@@ -23,7 +24,17 @@ class OfferProductModel extends OfferProductEntity {
 
   static List<Map<String, dynamic>> _addons(dynamic v) {
     if (v is! List) return [];
-    return v.map((e) => asJsonMap(e)).toList();
+    return filterAddOnsForScope(
+      v.map((e) => asJsonMap(e)),
+      AddOnScope.offer,
+    );
+  }
+
+  static dynamic _includedAddOnsRaw(Map<String, dynamic> json) {
+    return json['includedAddOns'] ??
+        json['included_add_ons'] ??
+        json['includedAddons'] ??
+        json['addOnsIncluded'];
   }
 
   factory OfferProductModel.fromJson(Map<String, dynamic> json) {
@@ -45,7 +56,7 @@ class OfferProductModel extends OfferProductEntity {
       hoursConfig: json['hoursConfig'] != null
           ? asJsonMap(json['hoursConfig'])
           : null,
-      includedAddOns: _addons(json['includedAddOns']),
+      includedAddOns: _addons(_includedAddOnsRaw(json)),
       startsAt: parseDate(json['startsAt']),
       endsAt: parseDate(json['endsAt']),
     );

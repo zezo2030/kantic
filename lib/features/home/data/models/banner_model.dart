@@ -3,7 +3,7 @@ import '../../domain/entities/banner_entity.dart';
 
 part 'banner_model.g.dart';
 
-@JsonSerializable()
+@JsonSerializable(createFactory: false)
 class BannerModel extends BannerEntity {
   const BannerModel({
     required super.id,
