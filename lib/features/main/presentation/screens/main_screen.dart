@@ -106,6 +106,10 @@ class _MainScreenViewState extends State<MainScreenView> {
                               Navigator.pushNamed(context, '/login');
                             }
                           } else {
+                            // The profile shows wallet balance and points: fetch them fresh.
+                            if (index == 2) {
+                              context.read<AuthCubit>().refreshProfileSilent();
+                            }
                             cubit.changeTab(index);
                           }
                         },

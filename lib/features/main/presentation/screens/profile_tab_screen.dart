@@ -146,7 +146,9 @@ class ProfileTabScreen extends StatelessWidget {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const LoyaltyScreen()),
-    );
+    ).then((_) {
+      if (context.mounted) context.read<AuthCubit>().refreshProfileSilent();
+    });
   }
 
   void _showLogoutDialog(BuildContext context) {
@@ -665,7 +667,9 @@ class _PlayfulProfileViewState extends State<_PlayfulProfileView>
           child: const WalletScreen(),
         ),
       ),
-    );
+    ).then((_) {
+      if (mounted) context.read<AuthCubit>().refreshProfileSilent();
+    });
   }
 
   void _openEditProfile() {
