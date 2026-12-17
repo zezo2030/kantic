@@ -10,10 +10,13 @@ class ApiConstants {
   // static const String baseUrl = 'http://localhost:3000/api/v1';
 
   // For physical device on same network (replace with your computer's IP):
-  // The demo build passes --dart-define=API_HOST=https://demo.kinetic-app-sa.org.
+  // `flutter run` (debug/profile) talks to the demo server; release builds to
+  // production. --dart-define=API_HOST=<url> overrides both.
   static const String appBaseUrl = String.fromEnvironment(
     'API_HOST',
-    defaultValue: 'https://kinetic-app-sa.org',
+    defaultValue: bool.fromEnvironment('dart.vm.product')
+        ? 'https://kinetic-app-sa.org'
+        : 'https://demo.kinetic-app-sa.org',
   );
   static const String baseUrl = '$appBaseUrl/api/v1';
   static const String giftCustomSchemeBaseUrl = 'loopmsq://gift/claim';
