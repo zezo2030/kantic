@@ -229,7 +229,7 @@ class _PrintedPhone extends StatelessWidget {
   Widget build(BuildContext context) {
     final printed = StringBuffer();
     final pending = StringBuffer();
-    for (var i = 0; i < 9; i++) {
+    for (var i = 0; i < SaudiPhoneUtils.nationalLength; i++) {
       final target = i < national.length ? printed : pending;
       if (i == 3 || i == 6) target.write(' ');
       target.write(i < national.length ? national[i] : 'X');
@@ -266,7 +266,7 @@ class _PrintedPhone extends StatelessWidget {
                   fontFamily: 'MontserratArabic',
                 ),
                 children: [
-                  TextSpan(text: '+966 $printed'),
+                  TextSpan(text: '+${SaudiPhoneUtils.dialCodeDigits} $printed'),
                   TextSpan(
                     text: '$pending',
                     style: TextStyle(

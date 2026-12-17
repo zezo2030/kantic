@@ -106,9 +106,9 @@ class AuthPhoneField extends StatelessWidget {
                   gradient: const LinearGradient(colors: kAuthEmber),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Text(
-                  '+966',
-                  style: TextStyle(
+                child: Text(
+                  '+${SaudiPhoneUtils.dialCodeDigits}',
+                  style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
                     fontSize: 14,

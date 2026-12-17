@@ -86,7 +86,7 @@ class _ContactPhoneInputState extends State<ContactPhoneInput> {
             TextField(
               controller: _controller,
               decoration: InputDecoration(
-                hintText: '+966501234567',
+                hintText: '+201012345678',
                 prefixIcon: const Icon(Iconsax.call),
                 suffixIcon: _isValid
                     ? const Icon(Iconsax.tick_circle, color: Colors.green)

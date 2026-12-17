@@ -268,7 +268,7 @@ class _RewardChoiceCardState extends State<RewardChoiceCard> {
               'reward_gift_phone'.tr(),
               Iconsax.call,
               keyboard: TextInputType.phone,
-              hint: '05xxxxxxxx',
+              hint: '01xxxxxxxxx',
               error:
                   phoneTyped &&
                       !SaudiPhoneUtils.isValidSaudiMobile(

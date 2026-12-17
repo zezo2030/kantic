@@ -4,7 +4,7 @@ import 'package:user_app/core/widgets/reward_offer.dart';
 void main() {
   test('keep is sent as keep', () {
     expect(
-      rewardChoicePayload(choice: 'keep', name: 'سارة', phone: '0501234567'),
+      rewardChoicePayload(choice: 'keep', name: 'سارة', phone: '01012345678'),
       {'choice': 'keep'},
     );
   });
@@ -14,13 +14,13 @@ void main() {
       rewardChoicePayload(
         choice: 'gift',
         name: ' سارة ',
-        phone: '050 123 4567',
+        phone: '010 1234 5678',
         message: ' مبروك ',
       ),
       {
         'choice': 'gift',
         'name': 'سارة',
-        'phone': '+966501234567',
+        'phone': '+201012345678',
         'message': 'مبروك',
       },
     );
@@ -28,11 +28,11 @@ void main() {
 
   test('an incomplete gift falls back to keep', () {
     expect(
-      rewardChoicePayload(choice: 'gift', name: '', phone: '0501234567'),
+      rewardChoicePayload(choice: 'gift', name: '', phone: '01012345678'),
       {'choice': 'keep'},
     );
     expect(
-      rewardChoicePayload(choice: 'gift', name: 'سارة', phone: '0401234567'),
+      rewardChoicePayload(choice: 'gift', name: 'سارة', phone: '01312345678'),
       {'choice': 'keep'},
     );
   });

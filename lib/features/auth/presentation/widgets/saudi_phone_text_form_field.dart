@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/saudi_phone_utils.dart';
 
 class SaudiPhoneTextFormField extends StatelessWidget {
   const SaudiPhoneTextFormField({
@@ -87,9 +88,9 @@ class SaudiPhoneTextFormField extends StatelessWidget {
                       color: const Color(0xFFFFF3E8),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Text(
-                      '+966',
-                      style: TextStyle(
+                    child: Text(
+                      '+${SaudiPhoneUtils.dialCodeDigits}',
+                      style: const TextStyle(
                         color: AppColors.primaryRed,
                         fontWeight: FontWeight.w700,
                         fontSize: 14,
