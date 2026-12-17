@@ -10,8 +10,12 @@ class ApiConstants {
   // static const String baseUrl = 'http://localhost:3000/api/v1';
 
   // For physical device on same network (replace with your computer's IP):
-  static const String baseUrl = 'https://kinetic-app-sa.org/api/v1';
-  static const String appBaseUrl = 'https://kinetic-app-sa.org';
+  // The demo build passes --dart-define=API_HOST=https://demo.kinetic-app-sa.org.
+  static const String appBaseUrl = String.fromEnvironment(
+    'API_HOST',
+    defaultValue: 'https://kinetic-app-sa.org',
+  );
+  static const String baseUrl = '$appBaseUrl/api/v1';
   static const String giftCustomSchemeBaseUrl = 'loopmsq://gift/claim';
 
   static void printEndpoints() {}
@@ -139,8 +143,10 @@ class ApiConstants {
   static const String tapPublicKey = 'pk_test_uwXLKNceB0YZfmVD8xlITM2z';
 
   // Moyasar publishable key used by Flutter checkout UI.
-  static const String moyasarPublishableKey =
-      'pk_live_MqWVTBDEFeYy2hDWKuizsB2DntZqBRgoWukAcoYz';
+  static const String moyasarPublishableKey = String.fromEnvironment(
+    'MOYASAR_PUBLISHABLE_KEY',
+    defaultValue: 'pk_live_MqWVTBDEFeYy2hDWKuizsB2DntZqBRgoWukAcoYz',
+  );
 
   // Apple Pay configuration for Moyasar checkout (iOS only).
   static const String moyasarApplePayMerchantId = String.fromEnvironment(
