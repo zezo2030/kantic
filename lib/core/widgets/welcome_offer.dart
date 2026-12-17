@@ -13,10 +13,14 @@ class ApplicableCoupon {
     required this.code,
     required this.kind,
     this.finalAmount,
+    this.value,
   });
 
   final String code;
   final String kind;
+
+  /// The discount as text, e.g. "20%" or "50 SAR".
+  final String? value;
 
   /// Price after the discount; null when asked without an amount.
   final double? finalAmount;
@@ -27,8 +31,17 @@ class ApplicableCoupon {
     final c = asJsonMap(data['coupon']);
     final code = c['code']?.toString();
     if (code == null || code.isEmpty) return null;
+    final amount = toDouble(c['discountValue']);
+    final number = amount == null || amount <= 0
+        ? null
+        : amount.toStringAsFixed(amount % 1 == 0 ? 0 : 2);
     return ApplicableCoupon(
       code: code,
+      value: number == null
+          ? null
+          : c['discountType'] == 'percentage'
+          ? '$number%'
+          : '$number ${'SAR'.tr()}',
       kind: c['kind']?.toString() ?? 'regular',
       finalAmount: toDouble(data['finalAmount']),
     );
@@ -155,12 +168,15 @@ class DiscountBadge extends StatelessWidget {
           const Icon(Iconsax.discount_shape, size: 12, color: Colors.white),
           const SizedBox(width: 4),
           Text(
-            (coupon.isWelcome
-                    ? 'welcome_discount'
-                    : coupon.kind == 'reward'
-                    ? 'reward_badge'
-                    : 'discount_badge')
-                .tr(),
+            [
+              (coupon.isWelcome
+                      ? 'welcome_discount'
+                      : coupon.kind == 'reward'
+                      ? 'reward_badge'
+                      : 'discount_badge')
+                  .tr(),
+              ?coupon.value,
+            ].join(' '),
             style: const TextStyle(
               color: Colors.white,
               fontSize: 10.5,

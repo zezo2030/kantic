@@ -15,6 +15,7 @@ import '../cubit/branch_details_state.dart';
 import '../widgets/gallery_carousel_widget.dart';
 import '../widgets/offers_section.dart';
 import '../widgets/branch_commerce_section.dart';
+import '../../../../core/widgets/welcome_offer.dart';
 import '../widgets/hall_video_player.dart';
 import '../../../branches/presentation/pages/branches_map_page.dart';
 import '../../../../core/utils/url_utils.dart';
@@ -1279,6 +1280,8 @@ class _BranchDetailsViewState extends State<BranchDetailsView> {
           if (branch.hasEventBookings)
             _BookingOptionCard(
               icon: Iconsax.cake,
+              branchId: widget.branchId,
+              productType: 'event',
               title: 'book_special_events'.tr(),
               description: 'special_events_description'.tr(),
               colors: const [Color(0xFFFF5CAB), Color(0xFFFF6A00)],
@@ -1293,6 +1296,8 @@ class _BranchDetailsViewState extends State<BranchDetailsView> {
           if (branch.hasSchoolTrips)
             _BookingOptionCard(
               icon: Iconsax.bus,
+              branchId: widget.branchId,
+              productType: 'trip',
               title: 'book_school_trips'.tr(),
               description: 'school_trips_description'.tr(),
               colors: const [Color(0xFF4C83FF), Color(0xFF7C4DFF)],
@@ -1840,6 +1845,8 @@ class _SquareIconButton extends StatelessWidget {
 class _BookingOptionCard extends StatelessWidget {
   const _BookingOptionCard({
     required this.icon,
+    required this.branchId,
+    required this.productType,
     required this.title,
     required this.description,
     required this.colors,
@@ -1847,6 +1854,10 @@ class _BookingOptionCard extends StatelessWidget {
   });
 
   final IconData icon;
+  final String branchId;
+
+  /// `event|trip`: which automatic discount the card advertises.
+  final String productType;
   final String title;
   final String description;
   final List<Color> colors;
@@ -1929,6 +1940,18 @@ class _BookingOptionCard extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                             height: 1.4,
                           ),
+                        ),
+                        // The price is only known after the form, so the card
+                        // shows the discount itself.
+                        ApplicableCouponBuilder(
+                          branchId: branchId,
+                          productType: productType,
+                          builder: (context, coupon) => coupon == null
+                              ? const SizedBox.shrink()
+                              : Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: DiscountBadge(coupon: coupon),
+                                ),
                         ),
                       ],
                     ),

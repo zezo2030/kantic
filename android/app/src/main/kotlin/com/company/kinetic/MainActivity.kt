@@ -1,6 +1,8 @@
 package com.company.kinetic
 
 import android.os.Build
+import com.android.installreferrer.api.InstallReferrerClient
+import com.android.installreferrer.api.InstallReferrerStateListener
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -27,6 +29,53 @@ class MainActivity : FlutterActivity() {
                 )
                 else -> result.notImplemented()
             }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.company.kinetic/install_referrer"
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "get") readInstallReferrer(result) else result.notImplemented()
+        }
+    }
+
+    /** The `referrer` of the Play link this install came from (WhatsApp campaign links). */
+    private fun readInstallReferrer(result: MethodChannel.Result) {
+        val client = InstallReferrerClient.newBuilder(this).build()
+        // Play may call back more than once; a channel result answers only once.
+        var answered = false
+        fun answer(reply: () -> Unit) {
+            if (answered) return
+            answered = true
+            reply()
+        }
+        try {
+            client.startConnection(object : InstallReferrerStateListener {
+                override fun onInstallReferrerSetupFinished(code: Int) = runOnUiThread {
+                    answer {
+                        try {
+                            when (code) {
+                                InstallReferrerClient.InstallReferrerResponse.OK ->
+                                    result.success(client.installReferrer.installReferrer)
+                                // This device's Play never has one: don't ask again.
+                                InstallReferrerClient.InstallReferrerResponse.FEATURE_NOT_SUPPORTED ->
+                                    result.success(null)
+                                else -> result.error("referrer_unavailable", "code $code", null)
+                            }
+                        } catch (e: Exception) {
+                            result.error("referrer_unavailable", e.message, null)
+                        } finally {
+                            client.endConnection()
+                        }
+                    }
+                }
+
+                override fun onInstallReferrerServiceDisconnected() = runOnUiThread {
+                    answer { result.error("referrer_unavailable", "disconnected", null) }
+                }
+            })
+        } catch (e: Exception) {
+            answer { result.error("referrer_unavailable", e.message, null) }
         }
     }
 

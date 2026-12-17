@@ -22,6 +22,7 @@ import 'features/auth/presentation/cubit/auth_cubit.dart';
 import 'features/auth/presentation/cubit/auth_state.dart';
 import 'features/gift_orders/services/gift_link_service.dart';
 import 'core/navigation/login_gate.dart';
+import 'core/services/install_referrer_service.dart';
 import 'core/widgets/welcome_offer.dart';
 import 'features/notifications/presentation/cubit/notifications_cubit.dart';
 import 'features/notifications/services/firebase_messaging_service.dart';
@@ -61,6 +62,7 @@ void main() async {
 
   ApiConstants.printEndpoints();
   _initDeepLinks();
+  InstallReferrerService.saveCampaignCode();
 
   runApp(
     EasyLocalization(
