@@ -14,6 +14,10 @@ class EventRequestEntity extends Equatable {
   final int persons;
   final String? selectedTimeSlot;
   final List<Map<String, dynamic>>? addOns;
+  final String? packageName;
+  final List<String> packageItems;
+  final String? invitationHostName;
+  final String? invitationMessage;
   final String? notes;
   final EventRequestStatus status;
   final String? paymentOption;
@@ -37,6 +41,10 @@ class EventRequestEntity extends Equatable {
     required this.persons,
     this.selectedTimeSlot,
     this.addOns,
+    this.packageName,
+    this.packageItems = const [],
+    this.invitationHostName,
+    this.invitationMessage,
     this.notes,
     required this.status,
     this.paymentOption,
@@ -62,6 +70,10 @@ class EventRequestEntity extends Equatable {
     persons,
     selectedTimeSlot,
     addOns,
+    packageName,
+    packageItems,
+    invitationHostName,
+    invitationMessage,
     notes,
     status,
     paymentOption,

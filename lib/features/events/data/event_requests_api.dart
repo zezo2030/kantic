@@ -105,6 +105,21 @@ class EventRequestsApi {
     return EventRequestModel.fromJson(raw);
   }
 
+  /// Saves the invitation card and returns its public link.
+  Future<String> saveInvitation(
+    String id, {
+    required String hostName,
+    required String message,
+  }) async {
+    final response = await _dio.put(
+      '${core.ApiConstants.baseUrl}${core.ApiConstants.eventsRequestDetailEndpoint(id)}/invitation',
+      data: {'hostName': hostName, 'message': message},
+    );
+    final data = response.data as Map;
+    final body = data['data'] is Map ? data['data'] as Map : data;
+    return body['url'] as String;
+  }
+
   Future<List<Map<String, dynamic>>> getEventTickets(String eventRequestId) async {
     final response = await _dio.get(
       '${core.ApiConstants.baseUrl}/events/requests/$eventRequestId/tickets',

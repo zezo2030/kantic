@@ -15,6 +15,10 @@ class EventRequestModel extends EventRequestEntity {
     required super.persons,
     super.selectedTimeSlot,
     super.addOns,
+    super.packageName,
+    super.packageItems,
+    super.invitationHostName,
+    super.invitationMessage,
     super.notes,
     required super.status,
     super.paymentOption,
@@ -59,6 +63,9 @@ class EventRequestModel extends EventRequestEntity {
       return null;
     }
 
+    final package = json['packageSnapshot'];
+    final invitation = json['invitation'];
+
     return EventRequestModel(
       id: json['id'] as String,
       requesterId: json['requesterId'] as String,
@@ -71,6 +78,17 @@ class EventRequestModel extends EventRequestEntity {
       persons: asInt(json['persons']),
       selectedTimeSlot: json['selectedTimeSlot']?.toString(),
       addOns: parseAddOns(json['addOns']),
+      packageName: package is Map ? package['name']?.toString() : null,
+      packageItems: [
+        if (package is Map && package['items'] is List)
+          for (final item in package['items'] as List) item.toString(),
+      ],
+      invitationHostName: invitation is Map
+          ? invitation['hostName']?.toString()
+          : null,
+      invitationMessage: invitation is Map
+          ? invitation['message']?.toString()
+          : null,
       notes: json['notes'] as String?,
       status: EventRequestStatus.fromString(
         json['status']?.toString() ??

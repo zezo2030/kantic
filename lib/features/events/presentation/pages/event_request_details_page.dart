@@ -32,6 +32,7 @@ import '../../domain/entities/event_request_entity.dart';
 import '../../domain/entities/event_request_status.dart';
 import '../cubit/event_request_cubit.dart';
 import '../cubit/event_request_state.dart';
+import '../widgets/event_invitation_sheet.dart';
 import 'event_request_moyasar_payment_page.dart';
 import '../../../payments/presentation/pages/samsung_pay_payment_page.dart';
 import '../../../payments/presentation/services/samsung_pay_bridge.dart';
@@ -476,6 +477,41 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
           ),
           const SizedBox(height: 18),
 
+          if (_isPaymentCompletedStatus(request.status)) ...[
+            enter(
+              _EmberButton(
+                icon: Iconsax.send_2,
+                label: 'event_invitation_title'.tr(),
+                onTap: () => showEventInvitationSheet(
+                  context,
+                  request: request,
+                  eventLabel: _EventRequestDetailsHelper.getEventTypeTranslation(
+                    request.type,
+                  ),
+                  onSaved: () => _eventRequestCubit.getRequest(request.id),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+          ],
+
+          if (request.packageItems.isNotEmpty) ...[
+            enter(
+              _PaperCard(
+                emoji: '🎁',
+                title: 'event_package_services'.tr(),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    request.packageItems.map((e) => '✓ $e').join('\n'),
+                    style: _font(14, FontWeight.w700, _ink, h: 1.8),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+          ],
+
           // Party budget
           if (grandTotal > 0 || request.quotedPrice != null) ...[
             enter(
@@ -484,7 +520,10 @@ class _EventRequestDetailsPageState extends State<EventRequestDetailsPage>
                 title: 'price_summary'.tr(),
                 child: Column(
                   children: [
-                    _buildPriceLine('event_hall_rental'.tr(), hallRental),
+                    _buildPriceLine(
+                      request.packageName ?? 'event_hall_rental'.tr(),
+                      hallRental,
+                    ),
                     if (addonsSubtotal > 0) ...[
                       const SizedBox(height: 10),
                       _buildPriceLine(

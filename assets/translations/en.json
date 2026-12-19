@@ -1477,5 +1477,17 @@
   "trip_shared_hall_warning": "A booking for fewer than {} students is not a private booking, and the hall may be shared with another school at the same time.",
   "trip_shared_hall_accept": "I agree and want to continue",
   "qr_scope_all": "The QR code works at all branches",
-  "qr_scope_group": "The QR code works at: {}"
+  "qr_scope_group": "The QR code works at: {}",
+  "event_package_choose": "Choose a package",
+  "event_package_includes": "Covers {} children",
+  "event_package_extra_child": "{} SAR for each extra child",
+  "event_package_services": "Package services",
+  "event_invitation_title": "Create an invitation",
+  "event_invitation_subtitle": "A card with the time and place, sent to your guests as a link.",
+  "event_invitation_host": "Whose event is it?",
+  "event_invitation_host_required": "Enter a name",
+  "event_invitation_message": "Message to guests (optional)",
+  "event_invitation_whatsapp": "Send on WhatsApp",
+  "event_invitation_share": "Share the link",
+  "event_invitation_text": "You're invited! 🎉 {}: {}\nTime and place are on the card:\n{}"
 }

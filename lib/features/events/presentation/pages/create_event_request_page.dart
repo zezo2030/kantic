@@ -25,8 +25,10 @@ import '../../../payments/presentation/widgets/moyasar_checkout_view.dart';
 import '../../../wallet/presentation/cubit/wallet_cubit.dart';
 import '../../../wallet/presentation/cubit/wallet_state.dart';
 import '../../../../core/utils/wallet_amount_format.dart';
+import '../../domain/entities/event_package.dart';
 import '../cubit/event_request_cubit.dart';
 import '../cubit/event_request_state.dart';
+import '../widgets/event_package_tile.dart';
 import 'event_request_details_page.dart';
 import '../../../../core/navigation/login_gate.dart';
 
@@ -120,6 +122,7 @@ class _CreateEventRequestWizardBodyState
 
   // Local state
   String? _selectedType;
+  String? _selectedPackageId;
   String? _selectedBranchId;
   DateTime? _selectedDate;
   String? _selectedTimeSlot;
@@ -133,6 +136,7 @@ class _CreateEventRequestWizardBodyState
     _loadBranches();
     if (widget.branchId != null) {
       _selectedBranchId = widget.branchId;
+      _reloadEventConfig();
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final bid = _selectedBranchId;
@@ -220,18 +224,32 @@ class _CreateEventRequestWizardBodyState
     }
   }
 
-  /// Persons limit and extra-person pricing are set by the admin (API config).
+  List<EventPackage> get _packages =>
+      EventPackage.listFrom(_eventConfig, _selectedType);
+
+  /// Null when the branch has no packages, or none is picked for this type.
+  EventPackage? get _selectedPackage =>
+      _packages.where((p) => p.id == _selectedPackageId).firstOrNull;
+
+  /// Persons limit and extra-person pricing are set by the admin (API config),
+  /// or by the picked package.
   int get _maxPersons {
+    final package = _selectedPackage;
+    if (package != null) return package.maxPersons;
     final v = _eventConfig['maxPersons'];
     return v is num && v >= 1 ? v.toInt() : 15;
   }
 
   int get _includedPersons {
+    final package = _selectedPackage;
+    if (package != null) return package.includedPersons;
     final v = _eventConfig['includedPersons'];
     return v is num ? v.toInt() : 10;
   }
 
   num get _extraPersonPrice {
+    final package = _selectedPackage;
+    if (package != null) return package.extraPersonPrice;
     final v = _eventConfig['extraPersonPrice'];
     return v is num ? v : 35;
   }
@@ -242,6 +260,8 @@ class _CreateEventRequestWizardBodyState
   num get _extraPersonsAmount => _extraPersons * _extraPersonPrice;
 
   num get _baseHallPrice {
+    final package = _selectedPackage;
+    if (package != null) return package.basePrice;
     final v = _eventConfig['baseHallRentalPrice'];
     if (v is num) return v;
     return 200;
@@ -484,6 +504,7 @@ class _CreateEventRequestWizardBodyState
   Future<void> _reloadEventConfig() async {
     final branchId = _selectedBranchId;
     if (branchId == null || branchId.isEmpty) return;
+    final date = _selectedDate;
 
     setState(() {
       _configLoading = true;
@@ -500,7 +521,8 @@ class _CreateEventRequestWizardBodyState
         date: dateStr,
       );
 
-      if (!mounted) return;
+      // A newer request, for the date picked meanwhile, owns the result.
+      if (!mounted || date != _selectedDate) return;
       setState(() {
         _eventConfig = map;
         _configLoading = false;
@@ -512,7 +534,7 @@ class _CreateEventRequestWizardBodyState
         }
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || date != _selectedDate) return;
       setState(() {
         _configError = e.toString();
         _configLoading = false;
@@ -559,6 +581,7 @@ class _CreateEventRequestWizardBodyState
         _selectedBranchId != null &&
         _selectedDate != null &&
         _selectedTimeSlot != null &&
+        (_packages.isEmpty || _selectedPackage != null) &&
         _termsAccepted;
   }
 
@@ -1530,6 +1553,30 @@ class _CreateEventRequestWizardBodyState
           ),
         ],
         const SizedBox(height: 16),
+        if (_packages.isNotEmpty) ...[
+          _buildSectionCard(
+            icon: Iconsax.gift,
+            iconColor: const Color(0xFFEC4899),
+            title: 'event_package_choose'.tr(),
+            child: Column(
+              children: [
+                for (final package in _packages)
+                  EventPackageTile(
+                    package: package,
+                    selected: package.id == _selectedPackageId,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() {
+                        _selectedPackageId = package.id;
+                        _persons = package.includedPersons;
+                      });
+                    },
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         _buildSectionCard(
           icon: Iconsax.people,
           iconColor: const Color(0xFF3B82F6),
@@ -1890,6 +1937,12 @@ class _CreateEventRequestWizardBodyState
                 '$_persons ${'persons'.tr()}',
                 Iconsax.people,
               ),
+              if (_selectedPackage?.items.isNotEmpty ?? false)
+                _buildSummaryRow(
+                  'event_package_services'.tr(),
+                  _selectedPackage!.items.join('، '),
+                  Iconsax.gift,
+                ),
             ],
           ),
         ),
@@ -1901,7 +1954,10 @@ class _CreateEventRequestWizardBodyState
           headerColor: AppColors.primaryRed,
           child: Column(
             children: [
-              _buildPriceRow('hall_rental'.tr(), _baseHallPrice),
+              _buildPriceRow(
+                _selectedPackage?.name ?? 'hall_rental'.tr(),
+                _baseHallPrice,
+              ),
               if (_extraPersons > 0)
                 _buildPriceRow(
                   'event_extra_persons'.tr(args: [_extraPersons.toString()]),
@@ -2066,7 +2122,10 @@ class _CreateEventRequestWizardBodyState
     return GestureDetector(
       onTap: () {
         HapticFeedback.selectionClick();
-        setState(() => _selectedType = type);
+        setState(() {
+          _selectedType = type;
+          if (_persons > _maxPersons) _persons = _maxPersons;
+        });
       },
       child: AnimatedScale(
         scale: isSelected ? 1.03 : 1,
@@ -2981,6 +3040,7 @@ class _CreateEventRequestWizardBodyState
       selectedTimeSlot: _selectedTimeSlot!,
       durationHours: _fixedDurationHours,
       persons: _persons,
+      packageId: _selectedPackage?.id,
       paymentOption: _paymentOption,
       acceptedTerms: _termsAccepted,
       paymentMethod: method,

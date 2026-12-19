@@ -1590,5 +1590,17 @@
   "trip_shared_hall_warning": "الحجز لأقل من {} طالب لا يُعد حجزاً خاصاً، وقد يتم مشاركة الصالة مع مدرسة أخرى في نفس التوقيت.",
   "trip_shared_hall_accept": "أوافق على ذلك وأرغب في المتابعة",
   "qr_scope_all": "رمز QR صالح في جميع الفروع",
-  "qr_scope_group": "رمز QR صالح في: {}"
+  "qr_scope_group": "رمز QR صالح في: {}",
+  "event_package_choose": "اختر البكج",
+  "event_package_includes": "يشمل {} طفل",
+  "event_package_extra_child": "كل طفل إضافي بـ {} ريال",
+  "event_package_services": "خدمات البكج",
+  "event_invitation_title": "أنشئ بطاقة دعوة",
+  "event_invitation_subtitle": "بطاقة فيها موعد المناسبة وموقعها، ترسلها لضيوفك برابط.",
+  "event_invitation_host": "اسم صاحب المناسبة",
+  "event_invitation_host_required": "اكتب اسم صاحب المناسبة",
+  "event_invitation_message": "رسالة للمدعوين (اختياري)",
+  "event_invitation_whatsapp": "إرسال عبر واتساب",
+  "event_invitation_share": "مشاركة الرابط",
+  "event_invitation_text": "أنتم مدعوون! 🎉 {}: {}\nالموعد والموقع في بطاقة الدعوة:\n{}"
 }
