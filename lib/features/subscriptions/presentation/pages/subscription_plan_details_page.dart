@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../../../core/widgets/qr_scope_note.dart';
 import '../../../../core/utils/url_utils.dart';
 import '../../../../core/widgets/playful_backdrop.dart';
 import '../../../../core/widgets/reward_offer.dart';
@@ -110,6 +111,10 @@ class SubscriptionPlanDetailsPage extends StatelessWidget {
                       productId: plan.id,
                       padding: const EdgeInsets.only(top: 14),
                     ),
+                    if (plan.qrScope != null) ...[
+                      const SizedBox(height: 14),
+                      QrScopeNote(scope: plan.qrScope!),
+                    ],
                     const SizedBox(height: 22),
                     _Checklist(
                       title: 'subscription_plan_summary'.tr(),

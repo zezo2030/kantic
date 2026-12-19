@@ -49,6 +49,23 @@ bool openNotificationTarget(
     case 'PROMO':
       navigator.pushNamed(AppRoutes.offers);
       return true;
+    case 'EXPIRY_REMINDER':
+      // The server sends the id of whichever one is about to expire.
+      for (final (key, route, arg) in [
+        (
+          'subscriptionPurchaseId',
+          AppRoutes.subscriptionDetails,
+          'purchaseId',
+        ),
+        ('offerBookingId', AppRoutes.offerBookingDetails, 'bookingId'),
+        ('bookingId', AppRoutes.bookingDetails, 'bookingId'),
+      ]) {
+        final value = id([key]);
+        if (value == null) continue;
+        navigator.pushNamed(route, arguments: {arg: value});
+        return true;
+      }
+      return false;
     case 'SUBSCRIPTION_PURCHASE_SUCCESS':
       final purchaseId = id(['subscriptionPurchaseId', 'purchaseId']);
       if (purchaseId != null) {

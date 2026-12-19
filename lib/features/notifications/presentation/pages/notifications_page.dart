@@ -545,6 +545,8 @@ class _NotificationCard extends StatelessWidget {
       case 'WALLET_RECHARGED':
       case 'WALLET_REWARD_CREDITED':
         return '💰';
+      case 'EXPIRY_REMINDER':
+        return '⏳';
       case 'EVENT_STATUS':
         return '📅';
       case 'GIFT_INVITE':

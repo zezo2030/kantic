@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/utils/qr_scope.dart';
+
 class SubscriptionPlanEntity extends Equatable {
   final String id;
   final String branchId;
@@ -19,6 +21,7 @@ class SubscriptionPlanEntity extends Equatable {
   final bool isActive;
   final DateTime? startsAt;
   final DateTime? endsAt;
+  final QrScope? qrScope;
 
   const SubscriptionPlanEntity({
     required this.id,
@@ -39,6 +42,7 @@ class SubscriptionPlanEntity extends Equatable {
     required this.isActive,
     this.startsAt,
     this.endsAt,
+    this.qrScope,
   });
 
   @override

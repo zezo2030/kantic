@@ -1586,5 +1586,9 @@
   "reward_gift_from": "هدية من {}",
   "reward_a_friend": "صديقك",
   "reward_auto_applied": "تُطبَّق تلقائيًا عند الدفع",
-  "reward_view_ticket": "عرض التذكرة"
+  "reward_view_ticket": "عرض التذكرة",
+  "trip_shared_hall_warning": "الحجز لأقل من {} طالب لا يُعد حجزاً خاصاً، وقد يتم مشاركة الصالة مع مدرسة أخرى في نفس التوقيت.",
+  "trip_shared_hall_accept": "أوافق على ذلك وأرغب في المتابعة",
+  "qr_scope_all": "رمز QR صالح في جميع الفروع",
+  "qr_scope_group": "رمز QR صالح في: {}"
 }

@@ -330,6 +330,9 @@ class _TripRequestWizardPageState extends State<TripRequestWizardPage>
     return value.toStringAsFixed(2);
   }
 
+  bool get _sharedHallSettled =>
+      !_cubit.needsSharedHallConsent || _cubit.sharedHallAccepted;
+
   bool _canProceedFromStep(int step) {
     switch (step) {
       case 0:
@@ -337,7 +340,8 @@ class _TripRequestWizardPageState extends State<TripRequestWizardPage>
             _cubit.selectedBranchId != null &&
             _cubit.selectedBranchId!.isNotEmpty &&
             selectedTripSlotLabel != null &&
-            _cubit.studentsCount >= _cubit.minimumStudentsForCreate;
+            _cubit.studentsCount >= _cubit.minimumStudentsForCreate &&
+            _sharedHallSettled;
       case 1:
         return true;
       default:
@@ -351,6 +355,7 @@ class _TripRequestWizardPageState extends State<TripRequestWizardPage>
         _cubit.selectedBranchId!.isNotEmpty &&
         selectedTripSlotLabel != null &&
         _cubit.studentsCount >= _cubit.minimumStudentsForCreate &&
+        _sharedHallSettled &&
         !tripConfigLoading;
   }
 
@@ -1562,6 +1567,10 @@ class _TripRequestWizardPageState extends State<TripRequestWizardPage>
               color: enough ? AppColors.successColor : _ember.last,
             ),
           ),
+          if (enough && _cubit.needsSharedHallConsent) ...[
+            const SizedBox(height: 12),
+            _buildSharedHallConsent(),
+          ],
           const SizedBox(height: 12),
           // Fare: price per student times the head count.
           Container(
@@ -1620,6 +1629,44 @@ class _TripRequestWizardPageState extends State<TripRequestWizardPage>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Smaller trips are not private: the school must agree before paying.
+  Widget _buildSharedHallConsent() {
+    return Material(
+      color: _ember.first.withValues(alpha: 0.08),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: _ember.first, width: 1.5),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: CheckboxListTile(
+        value: _cubit.sharedHallAccepted,
+        onChanged: (v) =>
+            setState(() => _cubit.sharedHallAccepted = v ?? false),
+        controlAffinity: ListTileControlAffinity.leading,
+        activeColor: _ember.first,
+        title: Text(
+          'trip_shared_hall_warning'.tr(
+            args: ['${_cubit.exclusiveStudents}'],
+          ),
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: _ink,
+            height: 1.5,
+          ),
+        ),
+        subtitle: Text(
+          'trip_shared_hall_accept'.tr(),
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: _brown,
+          ),
+        ),
       ),
     );
   }

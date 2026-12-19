@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../../../core/widgets/qr_scope_note.dart';
 import '../../../../core/utils/url_utils.dart';
 import '../../../../core/widgets/playful_backdrop.dart';
 import '../../../../core/widgets/reward_offer.dart';
@@ -71,6 +72,13 @@ class OfferProductDetailsPage extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
                 ),
               ),
+              if (product.qrScope != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                    child: QrScopeNote(scope: product.qrScope!),
+                  ),
+                ),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 22, 20, 40),

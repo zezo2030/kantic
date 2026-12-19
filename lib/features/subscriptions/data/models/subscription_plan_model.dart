@@ -1,4 +1,5 @@
 import '../../../../core/utils/api_json.dart';
+import '../../../../core/utils/qr_scope.dart';
 import '../../domain/entities/subscription_plan_entity.dart';
 
 class SubscriptionPlanModel extends SubscriptionPlanEntity {
@@ -21,6 +22,7 @@ class SubscriptionPlanModel extends SubscriptionPlanEntity {
     required super.isActive,
     super.startsAt,
     super.endsAt,
+    super.qrScope,
   });
 
   static List<String> _mealItems(dynamic raw) {
@@ -50,6 +52,7 @@ class SubscriptionPlanModel extends SubscriptionPlanEntity {
       isActive: json['isActive'] != false,
       startsAt: parseDate(json['startsAt']),
       endsAt: parseDate(json['endsAt']),
+      qrScope: QrScope.fromJson(json),
     );
   }
 }

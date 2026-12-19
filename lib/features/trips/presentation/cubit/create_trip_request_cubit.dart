@@ -30,6 +30,12 @@ class CreateTripRequestCubit extends Cubit<CreateTripRequestState> {
 
   int minimumStudentsForCreate = 35;
   int studentsCount = 35;
+
+  /// Headcount from which the hall is private; 0 when the server has no rule.
+  int exclusiveStudents = 0;
+  bool sharedHallAccepted = false;
+
+  bool get needsSharedHallConsent => studentsCount < exclusiveStudents;
   double ticketPricePerStudent = 45;
   double depositPercent = 20;
 
@@ -43,7 +49,8 @@ class CreateTripRequestCubit extends Cubit<CreateTripRequestState> {
       preferredTime != null &&
       preferredTime!.isNotEmpty &&
       minimumStudentsForCreate > 0 &&
-      studentsCount >= minimumStudentsForCreate;
+      studentsCount >= minimumStudentsForCreate &&
+      (!needsSharedHallConsent || sharedHallAccepted);
 
   void updateSelectedBranchId(String? value) {
     selectedBranchId = value;
@@ -88,6 +95,8 @@ class CreateTripRequestCubit extends Cubit<CreateTripRequestState> {
     } else if (m is num) {
       minimumStudentsForCreate = m.toInt();
     }
+    final exclusive = cfg['exclusiveStudents'];
+    exclusiveStudents = exclusive is num ? exclusive.toInt() : 0;
     if (studentsCount < minimumStudentsForCreate) {
       studentsCount = minimumStudentsForCreate;
     }
@@ -189,6 +198,7 @@ class CreateTripRequestCubit extends Cubit<CreateTripRequestState> {
         'durationHours': durationHours,
         'specialRequirements': specialRequirements,
         'paymentOption': paymentOption,
+        if (needsSharedHallConsent) 'sharedHallAccepted': sharedHallAccepted,
         if (couponCode != null && couponCode!.trim().isNotEmpty)
           'couponCode': couponCode!.trim(),
         'addOns':

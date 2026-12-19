@@ -1,4 +1,5 @@
 import '../../../../core/utils/api_json.dart';
+import '../../../../core/utils/qr_scope.dart';
 import '../../../../core/utils/addon_scope_filter.dart';
 import '../../domain/entities/offer_product_entity.dart';
 
@@ -20,6 +21,7 @@ class OfferProductModel extends OfferProductEntity {
     super.includedAddOns = const [],
     super.startsAt,
     super.endsAt,
+    super.qrScope,
   });
 
   static List<Map<String, dynamic>> _addons(dynamic v) {
@@ -59,6 +61,7 @@ class OfferProductModel extends OfferProductEntity {
       includedAddOns: _addons(_includedAddOnsRaw(json)),
       startsAt: parseDate(json['startsAt']),
       endsAt: parseDate(json['endsAt']),
+      qrScope: QrScope.fromJson(json),
     );
   }
 }

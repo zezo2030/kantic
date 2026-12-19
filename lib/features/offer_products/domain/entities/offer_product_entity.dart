@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../../core/utils/qr_scope.dart';
+
 class OfferProductEntity extends Equatable {
   final String id;
   final String branchId;
@@ -17,6 +19,7 @@ class OfferProductEntity extends Equatable {
   final List<Map<String, dynamic>> includedAddOns;
   final DateTime? startsAt;
   final DateTime? endsAt;
+  final QrScope? qrScope;
 
   const OfferProductEntity({
     required this.id,
@@ -35,6 +38,7 @@ class OfferProductEntity extends Equatable {
     this.includedAddOns = const [],
     this.startsAt,
     this.endsAt,
+    this.qrScope,
   });
 
   @override

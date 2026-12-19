@@ -1473,5 +1473,9 @@
   "reward_gift_from": "A gift from {}",
   "reward_a_friend": "a friend",
   "reward_auto_applied": "Applied automatically at checkout",
-  "reward_view_ticket": "View ticket"
+  "reward_view_ticket": "View ticket",
+  "trip_shared_hall_warning": "A booking for fewer than {} students is not a private booking, and the hall may be shared with another school at the same time.",
+  "trip_shared_hall_accept": "I agree and want to continue",
+  "qr_scope_all": "The QR code works at all branches",
+  "qr_scope_group": "The QR code works at: {}"
 }
