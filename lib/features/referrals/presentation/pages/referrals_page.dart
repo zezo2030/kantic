@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../../core/widgets/playful_backdrop.dart';
 import '../cubit/referrals_cubit.dart';
 import '../cubit/referrals_state.dart';
+import '../widgets/referral_goals.dart';
 
 const _ember = [Color(0xFFFF8A00), Color(0xFFE10000)];
 const _cream = kPlayfulCream;
@@ -195,6 +196,7 @@ class _ReferralsViewState extends State<_ReferralsView> {
           ],
         ),
         const SizedBox(height: 26),
+        const ReferralGoals(),
         const _HowItWorks(),
         const SizedBox(height: 26),
         if (state.referralUsed)

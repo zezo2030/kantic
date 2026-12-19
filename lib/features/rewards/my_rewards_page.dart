@@ -21,6 +21,7 @@ class MyReward {
       code = j['code']?.toString(),
       bookingId = j['bookingId']?.toString(),
       used = j['used'] == true,
+      walletAmount = toDouble(j['walletAmount']),
       expired = j['expired'] == true,
       expiresAt = parseDate(j['expiresAt']);
 
@@ -32,6 +33,9 @@ class MyReward {
   final String? code;
   final String? bookingId;
   final bool used;
+
+  /// Credited to the wallet already; null for tickets and coupons.
+  final double? walletAmount;
   final bool expired;
   final DateTime? expiresAt;
 }
@@ -116,8 +120,16 @@ class _RewardCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final active = !r.used && !r.expired;
-    final (statusText, statusColor) = r.used
+    final credited = r.walletAmount != null;
+    final active = credited || (!r.used && !r.expired);
+    final (statusText, statusColor) = credited
+        ? (
+            'reward_wallet_credited'.tr(
+              args: [r.walletAmount!.toStringAsFixed(2)],
+            ),
+            Colors.green,
+          )
+        : r.used
         ? ('reward_used'.tr(), Colors.grey)
         : r.expired
         ? ('reward_expired'.tr(), Colors.red)
@@ -200,9 +212,9 @@ class _RewardCard extends StatelessWidget {
                   TextButton.icon(
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: r.code!));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('copied'.tr())),
-                      );
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text('copied'.tr())));
                     },
                     icon: const Icon(Iconsax.copy, size: 16),
                     label: Text('\u2066${r.code}\u2069'),

@@ -44,6 +44,9 @@ class RewardPreview {
     required this.label,
     required this.beneficiary,
     required this.validityDays,
+    this.isWallet = false,
+    this.giftNewUsersOnly = false,
+    this.giftPhoneIsNew,
   });
 
   final String label;
@@ -51,6 +54,15 @@ class RewardPreview {
   /// `self` | `gift` | `both`.
   final String beneficiary;
   final int validityDays;
+
+  /// Credit added to the buyer's wallet: nothing to expire.
+  final bool isWallet;
+
+  /// Giftable only to a number without an account.
+  final bool giftNewUsersOnly;
+
+  /// Whether the typed number is new; null until a full number was checked.
+  final bool? giftPhoneIsNew;
 
   bool get canKeep => beneficiary != 'gift';
   bool get canGift => beneficiary != 'self';
@@ -62,6 +74,9 @@ class RewardPreview {
       label: r['label']?.toString() ?? r['name']?.toString() ?? '',
       beneficiary: r['beneficiary']?.toString() ?? 'self',
       validityDays: toInt(r['validityDays']) ?? 30,
+      isWallet: r['rewardType']?.toString().startsWith('wallet_') ?? false,
+      giftNewUsersOnly: r['giftNewUsersOnly'] == true,
+      giftPhoneIsNew: r['giftPhoneIsNew'] as bool?,
     );
   }
 }
@@ -99,6 +114,7 @@ class _RewardChoiceCardState extends State<RewardChoiceCard> {
   RewardPreview? _reward;
   String _choice = 'keep';
   int _request = 0;
+  String? _checkedPhone;
 
   @override
   void initState() {
@@ -131,6 +147,7 @@ class _RewardChoiceCardState extends State<RewardChoiceCard> {
   Future<void> _load() async {
     final branchId = widget.branchId;
     final request = ++_request;
+    final giftPhone = (_reward?.giftNewUsersOnly ?? false) ? _giftPhone : null;
     RewardPreview? reward;
     if (branchId != null && branchId.isNotEmpty) {
       try {
@@ -143,6 +160,7 @@ class _RewardChoiceCardState extends State<RewardChoiceCard> {
               'productId': widget.productId,
             'quantity': widget.quantity < 1 ? 1 : widget.quantity,
             'amount': widget.amount,
+            'giftPhone': ?giftPhone,
           },
         );
         reward = RewardPreview.fromJson(unwrapData(res.data));
@@ -159,11 +177,27 @@ class _RewardChoiceCardState extends State<RewardChoiceCard> {
     _sync();
   }
 
-  bool get _giftReady => rewardChoicePayload(
-    choice: 'gift',
-    name: _name.text,
-    phone: _phone.text,
-  )['choice'] == 'gift';
+  /// The typed number in E.164, or null while it is not a valid mobile.
+  String? get _giftPhone {
+    final phone = SaudiPhoneUtils.toE164(_phone.text);
+    return SaudiPhoneUtils.isValidSaudiMobile(phone) ? phone : null;
+  }
+
+  /// Rechecks a "new users only" gift each time the number changes.
+  void _phoneChanged() {
+    final phone = _giftPhone;
+    if (phone == _checkedPhone || !(_reward?.giftNewUsersOnly ?? false)) return;
+    _checkedPhone = phone;
+    _load();
+  }
+
+  bool get _giftReady =>
+      rewardChoicePayload(
+        choice: 'gift',
+        name: _name.text,
+        phone: _phone.text,
+      )['choice'] ==
+      'gift';
 
   void _sync() {
     RewardChoice.pending = _reward == null
@@ -222,7 +256,9 @@ class _RewardChoiceCardState extends State<RewardChoiceCard> {
             ),
           ),
           Text(
-            'reward_valid_days'.tr(args: ['${reward.validityDays}']),
+            reward.isWallet
+                ? 'reward_wallet_after_payment'.tr()
+                : 'reward_valid_days'.tr(args: ['${reward.validityDays}']),
             style: theme.textTheme.bodySmall?.copyWith(color: Colors.black54),
           ),
           if (reward.canKeep && reward.canGift) ...[
@@ -256,12 +292,15 @@ class _RewardChoiceCardState extends State<RewardChoiceCard> {
           ],
           if (gift) ...[
             const SizedBox(height: 12),
-            _field(
-              _name,
-              'reward_gift_name'.tr(),
-              Iconsax.user,
-              maxLength: 60,
-            ),
+            if (reward.giftNewUsersOnly)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'reward_new_users_only'.tr(),
+                  style: const TextStyle(fontSize: 12.5),
+                ),
+              ),
+            _field(_name, 'reward_gift_name'.tr(), Iconsax.user, maxLength: 60),
             const SizedBox(height: 8),
             _field(
               _phone,
@@ -275,7 +314,10 @@ class _RewardChoiceCardState extends State<RewardChoiceCard> {
                         SaudiPhoneUtils.toE164(_phone.text),
                       )
                   ? 'gift_recipient_phone_invalid'.tr()
+                  : reward.giftPhoneIsNew == false
+                  ? 'reward_phone_registered'.tr()
                   : null,
+              onChanged: _phoneChanged,
             ),
             const SizedBox(height: 8),
             _field(
@@ -289,6 +331,8 @@ class _RewardChoiceCardState extends State<RewardChoiceCard> {
               Text(
                 reward.canKeep
                     ? 'reward_gift_incomplete'.tr()
+                    : reward.giftNewUsersOnly
+                    ? 'reward_gift_required_new'.tr()
                     : 'reward_gift_required'.tr(),
                 style: const TextStyle(color: Colors.orange, fontSize: 12),
               ),
@@ -307,6 +351,7 @@ class _RewardChoiceCardState extends State<RewardChoiceCard> {
     String? error,
     int? maxLength,
     int maxLines = 1,
+    VoidCallback? onChanged,
   }) {
     return TextField(
       controller: controller,
@@ -314,7 +359,10 @@ class _RewardChoiceCardState extends State<RewardChoiceCard> {
       keyboardType: keyboard,
       maxLength: maxLength,
       maxLines: maxLines,
-      onChanged: (_) => setState(_sync),
+      onChanged: (_) {
+        setState(_sync);
+        onChanged?.call();
+      },
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,

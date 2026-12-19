@@ -1602,5 +1602,12 @@
   "event_invitation_message": "رسالة للمدعوين (اختياري)",
   "event_invitation_whatsapp": "إرسال عبر واتساب",
   "event_invitation_share": "مشاركة الرابط",
-  "event_invitation_text": "أنتم مدعوون! 🎉 {}: {}\nالموعد والموقع في بطاقة الدعوة:\n{}"
+  "event_invitation_text": "أنتم مدعوون! 🎉 {}: {}\nالموعد والموقع في بطاقة الدعوة:\n{}",
+  "reward_wallet_after_payment": "يُضاف إلى محفظتك بعد إتمام الدفع",
+  "reward_new_users_only": "تُهدى هذه المكافأة لمستخدم جديد ليس له حساب في التطبيق.",
+  "reward_phone_registered": "هذا الرقم لديه حساب بالفعل. أدخل رقم مستخدم جديد.",
+  "reward_gift_required_new": "المكافأة للإهداء لمستخدم جديد فقط: أكمل الاسم ورقمه، وإلا لن تُمنح.",
+  "reward_wallet_credited": "أُضيف {} ر.س إلى محفظتك",
+  "referral_goal_progress": "{} من {}",
+  "referral_goal_earned": "حصلت عليها {} مرة"
 }

@@ -1489,5 +1489,12 @@
   "event_invitation_message": "Message to guests (optional)",
   "event_invitation_whatsapp": "Send on WhatsApp",
   "event_invitation_share": "Share the link",
-  "event_invitation_text": "You're invited! 🎉 {}: {}\nTime and place are on the card:\n{}"
+  "event_invitation_text": "You're invited! 🎉 {}: {}\nTime and place are on the card:\n{}",
+  "reward_wallet_after_payment": "Added to your wallet once payment completes",
+  "reward_new_users_only": "This reward can only be gifted to someone without an account in the app.",
+  "reward_phone_registered": "This number already has an account. Enter a new user's number.",
+  "reward_gift_required_new": "This reward can only be gifted to a new user: fill in their name and mobile, or it won't be given.",
+  "reward_wallet_credited": "{} SAR added to your wallet",
+  "referral_goal_progress": "{} of {}",
+  "referral_goal_earned": "Earned {} time(s)"
 }
